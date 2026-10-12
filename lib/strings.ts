@@ -94,6 +94,7 @@ export const STRINGS = {
     // Pokédex screen
     'pokedex.heroTitle': 'Pokédex National',
     'pokedex.filterHint': 'Filtre : {hint}',
+    'pokedex.exportError': 'Impossible de générer le PDF, réessaie.',
 
     // Search / filter bar
     'search.placeholder': 'Rechercher (nom ou n°)',
@@ -120,6 +121,7 @@ export const STRINGS = {
     'search.a11yCycleColumns': 'Changer le nombre de colonnes',
     'search.a11yCycleHudDensity': 'Changer la densité d’affichage',
     'search.a11yToggleViewMode': 'Basculer vue défilante / vue page',
+    'search.a11yExport': 'Exporter en PDF',
     'search.a11yCyclePageLayout': 'Changer la mise en page',
     'search.a11yExpandMore': 'Plus d’options',
     'search.a11yCollapseMore': 'Replier les options',
@@ -723,6 +725,7 @@ export const STRINGS = {
 
     'pokedex.heroTitle': 'National Pokédex',
     'pokedex.filterHint': 'Filter: {hint}',
+    'pokedex.exportError': "Couldn't generate the PDF, try again.",
 
     'search.placeholder': 'Search (name or #)',
     'search.owned': 'Owned',
@@ -748,6 +751,7 @@ export const STRINGS = {
     'search.a11yCycleColumns': 'Change column count',
     'search.a11yCycleHudDensity': 'Change display density',
     'search.a11yToggleViewMode': 'Toggle scrolling / page view',
+    'search.a11yExport': 'Export as PDF',
     'search.a11yCyclePageLayout': 'Change page layout',
     'search.a11yExpandMore': 'More options',
     'search.a11yCollapseMore': 'Collapse options',

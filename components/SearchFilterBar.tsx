@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, ScrollView, Modal, FlatList, Animated, useWindowDimensions } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet, ScrollView, Modal, FlatList, Animated, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { PokemonType } from '@/lib/types';
 import type { StatusFilter, SortKey } from '@/lib/pokedex-list';
@@ -41,6 +41,13 @@ interface Props {
    * back — see pokedex.tsx) for a "contemplation" reading mode with no
    * chrome. Omit/true to keep it always visible, matching every other mode. */
   pageChromeVisible?: boolean;
+  /** Scroll mode only: exports whatever's currently filtered/visible as a
+   * printable PDF (lib/pokedex-export.ts) — omit to not show the button at
+   * all (e.g. the public profile view). `exporting` swaps the icon for a
+   * spinner and disables the button while the PDF/print dialog is being
+   * prepared. */
+  onExport?: () => void;
+  exporting?: boolean;
   /** National Pokédex only: the standalone in-grid search FAB is dropped
    * (GlobalSearchBubble in app/(app)/_layout.tsx replaces it — two magnifying
    * glasses on the same screen read as redundant) and filter/columns/values/
@@ -359,6 +366,11 @@ export function SearchFilterBar(p: Props) {
             {p.onToggleViewMode && (!p.collapsible || moreExpanded) && (
               <Pressable onPress={p.onToggleViewMode} style={styles.fab} accessibilityRole="button" accessibilityLabel={t('search.a11yToggleViewMode')}>
                 <Ionicons name="book-outline" size={20} color={colors.text} />
+              </Pressable>
+            )}
+            {p.onExport && (!p.collapsible || moreExpanded) && (
+              <Pressable onPress={p.onExport} disabled={p.exporting} style={styles.fab} accessibilityRole="button" accessibilityLabel={t('search.a11yExport')}>
+                {p.exporting ? <ActivityIndicator size="small" color={colors.text} /> : <Ionicons name="share-outline" size={20} color={colors.text} />}
               </Pressable>
             )}
             {p.collapsible && (

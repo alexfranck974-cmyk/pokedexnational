@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, RefreshControl, ActivityIndicator, Platform } from 'react-native';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import { buildExtractHtml } from '@/lib/collection-export';
+import { toast } from '@/lib/toast';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect } from '@react-navigation/native';
@@ -234,6 +238,38 @@ export default function PokedexScreen() {
 
   const reset = () => { setStatus('all'); setType([]); setSet(null); setRarity(null); setGeneration([]); };
 
+  // Exports whatever the current filters show (`items`, not `displayItems` —
+  // locate mode intentionally shows the full unfiltered grid on-screen, but
+  // exporting is still meant to export the filter the user actually set, see
+  // lib/pokedex-export.ts). Platform fork because expo-print's web shim
+  // prints the current page's own HTML rather than accepting a custom
+  // string (unlike native) — so web opens a fresh window with the generated
+  // document and prints that instead of going through expo-print at all.
+  const [exporting, setExporting] = useState(false);
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const html = buildExtractHtml(items, ownedImages, ownedCardsByDex, locale, filterHint);
+      if (Platform.OS === 'web') {
+        const win = window.open('', '_blank');
+        if (!win) throw new Error('popup blocked');
+        win.document.write(html);
+        win.document.close();
+        win.focus();
+        win.print();
+      } else {
+        const { uri } = await Print.printToFileAsync({ html });
+        if (await Sharing.isAvailableAsync()) {
+          await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+        }
+      }
+    } catch {
+      toast(t('pokedex.exportError'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   if (dexLoading) {
     return (
       <SafeAreaView style={styles.screen}>
@@ -349,6 +385,7 @@ export default function PokedexScreen() {
           viewMode={viewMode} onToggleViewMode={toggleViewMode}
           pageLayout={pageLayout} onCyclePageLayout={cyclePageLayout}
           pageChromeVisible={pageChromeVisible}
+          onExport={handleExport} exporting={exporting}
           collapsible
         />
       </View>
