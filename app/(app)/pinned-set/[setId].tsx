@@ -1,5 +1,9 @@
 import { useMemo, useState } from 'react';
-import { View, Text, Image, ActivityIndicator, Pressable, ScrollView, Animated } from 'react-native';
+import { View, Text, Image, ActivityIndicator, Pressable, ScrollView, Animated, Platform } from 'react-native';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import { buildSetExtractHtml } from '@/lib/collection-export';
+import { toast } from '@/lib/toast';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -66,6 +70,9 @@ export default function PinnedSetDetail() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [columns, setColumns] = useState<3 | 4 | null>(null);
   const [selectionMode, setSelectionMode] = useState(false);
+  // See onToggle below — cards currently mid-save, ignores a second tap on
+  // the same one until the first mutation settles.
+  const [pendingToggleIds, setPendingToggleIds] = useState<Set<string>>(new Set());
   const { translateY: toolbarTranslateY } = useTabBarVisibility();
   const { dismissed: hintDismissed, dismiss: dismissHint } = usePinnedSetHint();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -76,6 +83,34 @@ export default function PinnedSetDetail() {
   const typeGroups = useMemo(() => buildSetTypeGroups(cards), [cards]);
 
   const exitSelectionMode = () => { setSelectionMode(false); setSelectedIds(new Set()); };
+
+  // Same platform fork as pokedex.tsx's export (see lib/collection-export.ts) —
+  // web prints a freshly opened window since expo-print's web shim only ever
+  // prints the current page's own HTML, not a custom string like native does.
+  const [exporting, setExporting] = useState(false);
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const html = buildSetExtractHtml(sortedCards, ownedAll, setName);
+      if (Platform.OS === 'web') {
+        const win = window.open('', '_blank');
+        if (!win) throw new Error('popup blocked');
+        win.document.write(html);
+        win.document.close();
+        win.focus();
+        win.print();
+      } else {
+        const { uri } = await Print.printToFileAsync({ html });
+        if (await Sharing.isAvailableAsync()) {
+          await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+        }
+      }
+    } catch {
+      toast('Impossible de générer le PDF, réessaie.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const confirmBulkAdd = () => {
     // Guards against an eager double-tap firing the same batch twice before the
@@ -255,6 +290,16 @@ export default function PinnedSetDetail() {
             { onSuccess: () => qc.invalidateQueries({ queryKey: ['set_goal_progress', userId, setId] }) },
           )}
           onToggle={c => {
+            // A rapid double-tap on the same tile fires this twice before the
+            // first mutation's optimistic update even lands — the second tap
+            // reads the still-stale `wasOwned` and queues the OPPOSITE change,
+            // racing the first mutation on the network. Whichever request's
+            // response lands last silently wins, which can look exactly like
+            // "I tapped it and it un-checked itself" even though both taps
+            // were the user's own input. Ignore a tap on a card that already
+            // has a toggle in flight instead of queuing a second, conflicting one.
+            if (pendingToggleIds.has(c.id)) return;
+            setPendingToggleIds(prev => new Set(prev).add(c.id));
             const wasOwned = ownedAll.has(c.id);
             if (!wasOwned) {
               const completedTypes = typesCompletedByToggle(c, cards, ownedAll, typeGroups);
@@ -272,7 +317,10 @@ export default function PinnedSetDetail() {
             }
             toggleOwned.mutate(
               { cardId: c.id, currentlyOwned: wasOwned, rarity: c.rarity },
-              { onSuccess: () => qc.invalidateQueries({ queryKey: ['set_goal_progress', userId, setId] }) },
+              {
+                onSuccess: () => qc.invalidateQueries({ queryKey: ['set_goal_progress', userId, setId] }),
+                onSettled: () => setPendingToggleIds(prev => { const next = new Set(prev); next.delete(c.id); return next; }),
+              },
             );
           }}
           onToggleWish={c => {
@@ -329,6 +377,13 @@ export default function PinnedSetDetail() {
               style={styles.toolbarBtn}
               accessibilityRole="button" accessibilityLabel="Changer la densité d'affichage">
               <Ionicons name={HUD_DENSITY_ICON[density]} size={17} color={colors.text} />
+            </Pressable>
+            <Pressable
+              onPress={handleExport}
+              disabled={exporting}
+              style={styles.toolbarBtn}
+              accessibilityRole="button" accessibilityLabel="Exporter en PDF">
+              {exporting ? <ActivityIndicator size="small" color={colors.text} /> : <Ionicons name="share-outline" size={17} color={colors.text} />}
             </Pressable>
           </View>
         </Animated.View>
