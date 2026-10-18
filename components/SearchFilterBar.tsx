@@ -116,9 +116,9 @@ const Chip = ({ label, active, onPress }: { label: string; active: boolean; onPr
   );
 };
 
-interface PickerOption { id: string; label: string; }
+export interface PickerOption { id: string; label: string; }
 
-function PickerModal({
+export function PickerModal({
   visible, title, options, selectedId, onSelect, onClose,
 }: {
   visible: boolean;
@@ -169,7 +169,7 @@ function PickerModal({
   );
 }
 
-function MultiPickerModal({
+export function MultiPickerModal({
   visible, title, options, selectedIds, onToggle, onClear, onClose,
 }: {
   visible: boolean;

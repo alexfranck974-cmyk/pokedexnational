@@ -126,6 +126,22 @@ export const STRINGS = {
     'search.a11yExpandMore': 'Plus d’options',
     'search.a11yCollapseMore': 'Replier les options',
 
+    // Roll (dice tab — "who's that Pokémon" style target picker)
+    'roll.title': 'Qui est-ce ?',
+    'roll.subtitle': 'Lance les dés pour choisir ta prochaine cible.',
+    'roll.modeNational': 'Pokédex national',
+    'roll.modeSet': 'Un set',
+    'roll.chooseSet': 'Choisir un set…',
+    'roll.refineFilters': 'Affiner (facultatif)',
+    'roll.poolCount': '{n} Pokémon manquants dans le pool',
+    'roll.poolEmpty': 'Aucun Pokémon manquant ne correspond à ces filtres.',
+    'roll.needSet': 'Choisis un set pour lancer les dés.',
+    'roll.rollCta': 'Lancer les dés',
+    'roll.rerollCta': 'Relancer',
+    'roll.viewDetail': 'Voir sa fiche',
+    'roll.mysteryLabel': 'Mystère',
+    'roll.wheelToggleLabel': 'Animation roulement',
+
     // Card filter tree (extension filter)
     'cardFilter.title': 'Filtrer par extension',
     'cardFilter.selectedSingular': '{n} set sélectionné',
@@ -755,6 +771,22 @@ export const STRINGS = {
     'search.a11yCyclePageLayout': 'Change page layout',
     'search.a11yExpandMore': 'More options',
     'search.a11yCollapseMore': 'Collapse options',
+
+    // Roll (dice tab — "who's that Pokémon" style target picker)
+    'roll.title': "Who's that Pokémon?",
+    'roll.subtitle': 'Roll the dice to pick your next target.',
+    'roll.modeNational': 'National Pokédex',
+    'roll.modeSet': 'A set',
+    'roll.chooseSet': 'Choose a set…',
+    'roll.refineFilters': 'Refine (optional)',
+    'roll.poolCount': '{n} missing Pokémon in the pool',
+    'roll.poolEmpty': 'No missing Pokémon matches these filters.',
+    'roll.needSet': 'Choose a set to roll the dice.',
+    'roll.rollCta': 'Roll the dice',
+    'roll.rerollCta': 'Roll again',
+    'roll.viewDetail': 'View its page',
+    'roll.mysteryLabel': 'Mystery',
+    'roll.wheelToggleLabel': 'Wheel animation',
 
     'cardFilter.title': 'Filter by set',
     'cardFilter.selectedSingular': '{n} set selected',

@@ -11,7 +11,7 @@ const BAR_BOTTOM_OFFSET = spacing.lg;
 const BAR_HEIGHT = 62;
 
 interface TabDef {
-  href: '/dashboard' | '/pokedex' | '/friends';
+  href: '/dashboard' | '/pokedex' | '/friends' | '/roll';
   accessibilityLabel: string;
   // Which pathnames should show this tab as active — wider than just the
   // tab's own root, since screens that used to be hidden Tabs.Screen
@@ -46,6 +46,7 @@ export function FloatingTabBar({ hasSocialBadge }: { hasSocialBadge: boolean }) 
       href: '/friends', accessibilityLabel: 'Social',
       matches: p => ['/friends', '/market', '/news'].some(prefix => p === prefix || p.startsWith(`${prefix}/`)),
     },
+    { href: '/roll', accessibilityLabel: 'Dés', matches: p => p === '/roll' || p.startsWith('/roll/') },
   ];
 
   return (
@@ -82,6 +83,9 @@ export function FloatingTabBar({ hasSocialBadge }: { hasSocialBadge: boolean }) 
                 <Ionicons name={isFocused ? 'people' : 'people-outline'} size={24} color={color} />
                 {hasSocialBadge && <View style={[styles.requestDot, { borderColor: colors.surface }]} />}
               </View>
+            )}
+            {tab.href === '/roll' && (
+              <Ionicons name={isFocused ? 'dice' : 'dice-outline'} size={24} color={color} />
             )}
           </Pressable>
         );
