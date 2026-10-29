@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { View, Text, TextInput, Image, Pressable, FlatList, Modal, Platform } from 'react-native';
+import { View, Text, TextInput, Image, Pressable, FlatList, Modal, Platform, KeyboardAvoidingView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, usePathname } from 'expo-router';
 import pokedexData from '@/data/pokedex.json';
@@ -100,6 +100,14 @@ export function GlobalSearchBubble({ style }: { style?: object }) {
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <Pressable style={[styles.backdrop, hasBackdropBeneath && { backgroundColor: 'transparent' }]} onPress={close}>
+          {/* The sheet sits flush at the bottom (backdrop's justifyContent:
+              'flex-end') with the search input right below its header — with
+              no keyboard handling, the keyboard rising from the bottom just
+              overlaid the input directly instead of the sheet shifting up to
+              clear it. KeyboardAvoidingView on just this sheet (not the whole
+              backdrop) pushes it up by the keyboard's height on both
+              platforms. Confirmed live 2026-10-29. */}
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ width: '100%' }}>
           <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <View style={styles.header}>
               <Text style={styles.title}>{t('globalSearch.title')}</Text>
@@ -146,6 +154,7 @@ export function GlobalSearchBubble({ style }: { style?: object }) {
               )}
             />
           </Pressable>
+          </KeyboardAvoidingView>
         </Pressable>
       </Modal>
     </>
