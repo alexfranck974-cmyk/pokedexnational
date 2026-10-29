@@ -1,12 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Pressable, ScrollView, Animated, useWindowDimensions, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native';
+import { View, Text, Pressable, ScrollView, Modal, FlatList, Animated, useWindowDimensions, type NativeSyntheticEvent, type NativeScrollEvent, type ScrollViewInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { PokemonTile } from './PokemonTile';
 import { BackButton } from './BackButton';
 import type { PokemonWithState } from '@/lib/pokedex-list';
 import { BINDER_LAYOUT_COLS, type BinderLayout } from '@/lib/binders';
+import { GENERATIONS, getGeneration, getGenerationLabel } from '@/lib/generations';
+import { useLocale, useT, type Locale } from '@/lib/locale';
+import { useBackdropDepth } from '@/lib/modal-backdrop';
 import { useTheme, useThemedStyles, radius, spacing, fonts, TAB_BAR_CLEARANCE } from '@/lib/theme';
 import { PAGE_TOOLBAR_HEIGHT } from './SearchFilterBar';
+
+// Single generation if the page's first/last item fall in the same one
+// (the common case under num-asc/num-desc sort), otherwise a "G1 → G2" span
+// for a generation-boundary page. Under a non-num sort (name A→Z, etc.) this
+// still reads the first/last item's generation — not always contiguous in
+// that case, but still a reasonable landmark rather than nothing.
+function pageGenerationLabel(pageItems: PokemonWithState[], locale: Locale): string {
+  if (pageItems.length === 0) return '';
+  const firstGen = GENERATIONS.find(g => g.gen === getGeneration(pageItems[0].num));
+  const lastGen = GENERATIONS.find(g => g.gen === getGeneration(pageItems[pageItems.length - 1].num));
+  if (!firstGen) return '';
+  if (!lastGen || firstGen.gen === lastGen.gen) return getGenerationLabel(firstGen, locale);
+  return `${getGenerationLabel(firstGen, locale)} → ${getGenerationLabel(lastGen, locale)}`;
+}
 
 interface Props {
   items: PokemonWithState[];
@@ -41,10 +58,14 @@ interface Props {
 export function PokedexPager({ items, pageLayout, ownedImages, wishedInDexSet, cardPrices, onSelect, onLongSelect, chromeVisible = true, onBackgroundPress, onExit }: Props) {
   const { width } = useWindowDimensions();
   const { colors } = useTheme();
+  const { locale } = useLocale();
+  const t = useT();
   const cols = BINDER_LAYOUT_COLS[pageLayout as BinderLayout];
 
   const [pageIndex, setPageIndex] = useState(0);
-  const scrollRef = useRef<ScrollView>(null);
+  const [genPickerOpen, setGenPickerOpen] = useState(false);
+  const genPickerHasBackdropBeneath = useBackdropDepth(genPickerOpen);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollX = useRef(new Animated.Value(0)).current;
 
   const pageCount = Math.max(1, Math.ceil(items.length / pageLayout));
@@ -52,6 +73,19 @@ export function PokedexPager({ items, pageLayout, ownedImages, wishedInDexSet, c
     () => Array.from({ length: pageCount }, (_, page) => items.slice(page * pageLayout, page * pageLayout + pageLayout)),
     [items, pageCount, pageLayout],
   );
+
+  // Jump targets for the "Aller à…" sheet — the first page containing a given
+  // generation's first appearance in `items`, in whatever order it's currently
+  // filtered/sorted. A generation absent from the current filter (or filtered
+  // out entirely by type/set/rarity) just doesn't get a row, rather than
+  // jumping to a dead end.
+  const genJumpTargets = useMemo(() => {
+    return GENERATIONS.map(g => {
+      const itemIdx = items.findIndex(p => getGeneration(p.num) === g.gen);
+      if (itemIdx === -1) return null;
+      return { gen: g, page: Math.floor(itemIdx / pageLayout) };
+    }).filter((x): x is { gen: typeof GENERATIONS[number]; page: number } => x !== null);
+  }, [items, pageLayout]);
 
   // A filter/search/sort change (new `items`) or a layout cycle (3x3/4x3/4x4,
   // changing how many items fit per page) can both shrink `pageCount` or
@@ -75,9 +109,47 @@ export function PokedexPager({ items, pageLayout, ownedImages, wishedInDexSet, c
     scrollRef.current?.scrollTo({ x: clamped * width, animated: true });
   };
 
-  const onMomentumScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setPageIndex(Math.round(e.nativeEvent.contentOffset.x / width));
+  // Resolving pageIndex ONLY from onMomentumScrollEnd went stale on web (that
+  // event doesn't reliably fire for a mouse-drag/trackpad swipe there — a
+  // known RNW gap, "momentum" is a native touch-scroll concept). The first
+  // attempt at a fix called this on EVERY scroll tick via the native
+  // Animated.event's `listener` — which fixed web, but on a real device a
+  // fast swipe through 2-3 pages crosses several page-width boundaries in one
+  // continuous gesture, so pageIndex (and the ±1 render window it drives,
+  // see the component doc comment above) kept changing mid-flight — each
+  // change remounting a fresh 9-16-tile grid with its own images/gradients,
+  // several times back to back before the gesture even finished. On a real
+  // phone that's exactly the kind of back-to-back remount burst that reads as
+  // "it freezes" (confirmed 2026-10-24 — the web mouse-drag repro never would
+  // have caught this, a desktop browser has far more headroom). Debouncing
+  // instead: only commit pageIndex once scrolling has gone quiet for a beat,
+  // so a multi-page fling costs exactly one remount at the end, same as
+  // onMomentumScrollEnd firing — but driven by "no scroll event recently"
+  // instead of a platform event that may never come.
+  const latestOffsetRef = useRef(0);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const syncPageIndexFromOffset = (offsetX: number) => {
+    if (!(width > 0)) return; // guards both 0 and a stray NaN/undefined mid-layout
+    const idx = Math.round(offsetX / width);
+    const clamped = Math.max(0, Math.min(pageCount - 1, idx));
+    setPageIndex(prev => (prev === clamped ? prev : clamped));
   };
+
+  const onScrollTick = (offsetX: number) => {
+    latestOffsetRef.current = offsetX;
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    settleTimerRef.current = setTimeout(() => syncPageIndexFromOffset(latestOffsetRef.current), 120);
+  };
+
+  const onMomentumScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    // Fires reliably on native — resolve immediately instead of waiting out
+    // the debounce, so a real touch swipe still feels instant.
+    if (settleTimerRef.current) { clearTimeout(settleTimerRef.current); settleTimerRef.current = null; }
+    syncPageIndexFromOffset(e.nativeEvent.contentOffset.x);
+  };
+
+  useEffect(() => () => { if (settleTimerRef.current) clearTimeout(settleTimerRef.current); }, []);
 
   const styles = useThemedStyles((colors, shadow) => ({
     // paddingTop clears SearchFilterBar's page-mode top toolbar (this
@@ -136,9 +208,26 @@ export function PokedexPager({ items, pageLayout, ownedImages, wishedInDexSet, c
     // binder viewer's badge does would land underneath it on this screen.
     pageBadge: {
       position: 'absolute' as const, bottom: TAB_BAR_CLEARANCE, alignSelf: 'center' as const,
+      flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4,
       backgroundColor: colors.overlay, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4,
     },
     pageBadgeText: { fontSize: 12, fontFamily: fonts.mono, color: colors.text },
+    // Per-page landmark (generation + owned count) — sits above the grid inside
+    // the page's own rotating/scaling transform, so it reads as part of that
+    // page rather than fixed screen chrome. pointerEvents:'none' lets a tap
+    // here still fall through to backgroundPress underneath (toggle chrome).
+    pageHeader: { alignItems: 'center' as const, marginBottom: spacing.sm },
+    pageHeaderGen: { fontSize: 13, fontFamily: fonts.bodyBold, color: colors.text },
+    pageHeaderOwned: { fontSize: 11, fontFamily: fonts.mono, color: colors.textMuted, marginTop: 1 },
+    jumpBackdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: 'flex-end' as const, alignItems: 'center' as const },
+    jumpSheet: { width: '100%' as const, maxHeight: '70%' as const, backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
+    jumpHeader: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, padding: 14, borderBottomWidth: 1, borderColor: colors.border },
+    jumpTitle: { fontSize: 16, fontFamily: fonts.display, color: colors.text },
+    jumpClose: { fontSize: 20, color: colors.textMuted },
+    jumpRow: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, paddingHorizontal: 16, height: 48 },
+    jumpRowPressed: { backgroundColor: colors.surfaceAlt },
+    jumpRowLabel: { fontSize: 14, fontFamily: fonts.body, color: colors.text },
+    jumpRowPage: { fontSize: 12, fontFamily: fonts.mono, color: colors.textMuted },
   }));
 
   const pageContentWidth = width - spacing.md * 2;
@@ -151,7 +240,10 @@ export function PokedexPager({ items, pageLayout, ownedImages, wishedInDexSet, c
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: true })}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+          { useNativeDriver: true, listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => onScrollTick(e.nativeEvent.contentOffset.x) },
+        )}
         scrollEventThrottle={16}
         onMomentumScrollEnd={onMomentumScrollEnd}>
         {pages.map((pageItems, page) => {
@@ -167,6 +259,14 @@ export function PokedexPager({ items, pageLayout, ownedImages, wishedInDexSet, c
               key={page}
               style={[styles.page, { width, opacity, transform: [{ perspective: 800 }, { rotateY }, { scale }] }]}>
               <Pressable style={styles.backgroundPress} onPress={onBackgroundPress} />
+              {chromeVisible && (
+                <View style={styles.pageHeader} pointerEvents="none">
+                  <Text style={styles.pageHeaderGen}>{pageGenerationLabel(pageItems, locale)}</Text>
+                  <Text style={styles.pageHeaderOwned}>
+                    {t('pokedexPager.ownedOnPage', { owned: pageItems.filter(p => p.owned).length, total: pageItems.length })}
+                  </Text>
+                </View>
+              )}
               <View style={styles.grid}>
                 {pageItems.map(item => (
                   <View key={item.num} style={[styles.slot, { width: slotWidth + 12 }]}>
@@ -189,7 +289,12 @@ export function PokedexPager({ items, pageLayout, ownedImages, wishedInDexSet, c
         })}
       </Animated.ScrollView>
 
-      {chromeVisible && onExit && (
+      {/* Unlike the rest of the chrome (nav arrows/badge/header), the exit stays
+          up even in chrome-free contemplation mode, at full strength — a user
+          reported not spotting a faded version of this button at all, so this
+          is deliberately NOT subtle: there must always be an obvious way out
+          without first having to tap the page to bring everything else back. */}
+      {onExit && (
         <BackButton onPress={onExit} style={styles.exitBtn} color={colors.text} size={22} />
       )}
       {chromeVisible && pageCount > 1 && (
@@ -207,10 +312,40 @@ export function PokedexPager({ items, pageLayout, ownedImages, wishedInDexSet, c
         </>
       )}
       {chromeVisible && (
-        <View style={styles.pageBadge} pointerEvents="none">
+        <Pressable
+          onPress={() => setGenPickerOpen(true)}
+          style={styles.pageBadge}
+          accessibilityRole="button"
+          accessibilityLabel={t('pokedexPager.a11yJumpToGeneration')}>
           <Text style={styles.pageBadgeText}>{pageIndex + 1}/{pageCount}</Text>
-        </View>
+          <Ionicons name="chevron-up" size={11} color={colors.textMuted} />
+        </Pressable>
       )}
+
+      <Modal visible={genPickerOpen} transparent animationType="slide" onRequestClose={() => setGenPickerOpen(false)}>
+        <Pressable style={[styles.jumpBackdrop, genPickerHasBackdropBeneath && { backgroundColor: 'transparent' }]} onPress={() => setGenPickerOpen(false)}>
+          <Pressable style={styles.jumpSheet} onPress={() => {}}>
+            <View style={styles.jumpHeader}>
+              <Text style={styles.jumpTitle}>{t('pokedexPager.jumpTitle')}</Text>
+              <Pressable onPress={() => setGenPickerOpen(false)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.close')}>
+                <Text style={styles.jumpClose}>✕</Text>
+              </Pressable>
+            </View>
+            <FlatList
+              data={genJumpTargets}
+              keyExtractor={x => String(x.gen.gen)}
+              renderItem={({ item }) => (
+                <Pressable
+                  onPress={() => { goToPage(item.page); setGenPickerOpen(false); }}
+                  style={({ pressed }) => [styles.jumpRow, pressed && styles.jumpRowPressed]}>
+                  <Text style={styles.jumpRowLabel}>{getGenerationLabel(item.gen, locale)}</Text>
+                  <Text style={styles.jumpRowPage}>{item.page + 1}/{pageCount}</Text>
+                </Pressable>
+              )}
+            />
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

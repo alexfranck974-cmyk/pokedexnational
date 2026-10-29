@@ -142,6 +142,11 @@ export const STRINGS = {
     'roll.mysteryLabel': 'Mystère',
     'roll.wheelToggleLabel': 'Animation roulement',
 
+    // Pokédex binder/page view
+    'pokedexPager.ownedOnPage': '{owned}/{total} possédés',
+    'pokedexPager.jumpTitle': 'Aller à…',
+    'pokedexPager.a11yJumpToGeneration': 'Choisir une génération',
+
     // Card filter tree (extension filter)
     'cardFilter.title': 'Filtrer par extension',
     'cardFilter.selectedSingular': '{n} set sélectionné',
@@ -787,6 +792,11 @@ export const STRINGS = {
     'roll.viewDetail': 'View its page',
     'roll.mysteryLabel': 'Mystery',
     'roll.wheelToggleLabel': 'Wheel animation',
+
+    // Pokédex binder/page view
+    'pokedexPager.ownedOnPage': '{owned}/{total} owned',
+    'pokedexPager.jumpTitle': 'Jump to…',
+    'pokedexPager.a11yJumpToGeneration': 'Choose a generation',
 
     'cardFilter.title': 'Filter by set',
     'cardFilter.selectedSingular': '{n} set selected',
