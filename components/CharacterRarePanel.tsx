@@ -24,6 +24,7 @@ export function CharacterRarePanel({ userId, refreshControl }: Props) {
       cardsCountLabel={n => t(n > 1 ? 'duoCards.cardsCountPlural' : 'duoCards.cardsCountSingular', { n })}
       searchPlaceholder={t('duoCards.searchPlaceholder')}
       notFoundLabel={t('duoCards.notFound')}
+      exportLabel="Duos"
     />
   );
 }

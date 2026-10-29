@@ -1,5 +1,7 @@
 import { useMemo, useState, type ReactElement } from 'react';
-import { View, Text, TextInput, ActivityIndicator, Pressable, Image, ScrollView, StyleSheet, type RefreshControlProps } from 'react-native';
+import { View, Text, TextInput, ActivityIndicator, Pressable, Image, ScrollView, StyleSheet, Platform, type RefreshControlProps } from 'react-native';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, usePathname } from 'expo-router';
@@ -9,6 +11,8 @@ import type { TcgCardRow } from '@/lib/tcg';
 import { useAllOwnedCardIds, useAllWishedCards, useToggleWish } from '@/lib/collection';
 import { withReturnTo } from '@/lib/navigation';
 import { setFlagLabel } from '@/lib/tcg-set-labels';
+import { buildSetExtractHtml } from '@/lib/collection-export';
+import { toast } from '@/lib/toast';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useTheme, useThemedStyles, radius, spacing, fonts, TAB_BAR_CLEARANCE } from '@/lib/theme';
 import { useT, useLocale } from '@/lib/locale';
@@ -36,6 +40,8 @@ interface Props {
   cardsCountLabel: (n: number) => string;
   searchPlaceholder: string;
   notFoundLabel: string;
+  /** PDF title for this panel's extract (e.g. "Duos", "Tag Team"). */
+  exportLabel: string;
 }
 
 // Generic "curated slice of the TCG index, browsed Pokédex-order" panel —
@@ -43,7 +49,7 @@ interface Props {
 // supply their own `cards` query and copy. Same spirit as TrainersPanel but
 // grouped by dex_num instead of by character name, with a heart to wishlist a
 // card straight from here instead of an owned/unowned toggle.
-export function DexCardPanel({ cards, cardsLoading, userId, refreshControl, countLabel, cardsCountLabel, searchPlaceholder, notFoundLabel }: Props) {
+export function DexCardPanel({ cards, cardsLoading, userId, refreshControl, countLabel, cardsCountLabel, searchPlaceholder, notFoundLabel, exportLabel }: Props) {
   const { colors } = useTheme();
   const { locale } = useLocale();
   const t = useT();
@@ -58,6 +64,7 @@ export function DexCardPanel({ cards, cardsLoading, userId, refreshControl, coun
   const [searchOpen, setSearchOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [zoomCard, setZoomCard] = useState<TcgCardRow | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const groups = useMemo(() => {
     const byDex = new Map<number, TcgCardRow[]>();
@@ -89,6 +96,35 @@ export function DexCardPanel({ cards, cardsLoading, userId, refreshControl, coun
       return true;
     });
   }, [groups, debouncedSearch, statusFilter, ownedAll, locale]);
+
+  // Exports exactly what's currently filtered/visible (search + status), same
+  // "extract what you're looking at" contract as pokedex.tsx/pinned-set's own
+  // export. Flattened back out of the dex-number grouping since the PDF cell
+  // grid (lib/collection-export.ts) wants a flat card list, not groups.
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const flatCards = visibleGroups.flatMap(g => g.cards);
+      const html = buildSetExtractHtml(flatCards, ownedAll, exportLabel);
+      if (Platform.OS === 'web') {
+        const win = window.open('', '_blank');
+        if (!win) throw new Error('popup blocked');
+        win.document.write(html);
+        win.document.close();
+        win.focus();
+        win.print();
+      } else {
+        const { uri } = await Print.printToFileAsync({ html });
+        if (await Sharing.isAvailableAsync()) {
+          await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+        }
+      }
+    } catch {
+      toast('Impossible de générer le PDF, réessaie.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const styles = useThemedStyles((colors, shadow) => ({
     header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
@@ -138,6 +174,9 @@ export function DexCardPanel({ cards, cardsLoading, userId, refreshControl, coun
     <View style={{ flex: 1 }}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{countLabel(groups.length)}</Text>
+        <Pressable onPress={handleExport} disabled={exporting} style={styles.searchBtn} accessibilityRole="button" accessibilityLabel="Exporter en PDF">
+          {exporting ? <ActivityIndicator size="small" color={colors.text} /> : <Ionicons name="share-outline" size={16} color={colors.text} />}
+        </Pressable>
         <Pressable onPress={() => setSearchOpen(o => !o)} style={styles.searchBtn} accessibilityRole="button" accessibilityLabel={t(searchOpen ? 'search.a11yClear' : 'search.a11yToggleSearch')}>
           <Ionicons name={searchOpen ? 'close' : 'search'} size={16} color={colors.text} />
         </Pressable>

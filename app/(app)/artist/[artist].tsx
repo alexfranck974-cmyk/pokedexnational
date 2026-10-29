@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { View, Text, ActivityIndicator, Pressable } from 'react-native';
+import { View, Text, ActivityIndicator, Pressable, Platform } from 'react-native';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,6 +17,8 @@ import { useSession } from '@/lib/auth';
 import { useAllOwnedCardIds, useToggleOwnedCard, useOwnedCardQuantities, useAdjustOwnedCardQuantity, useAllWishedCards, useToggleWish, useOwnedCardFinishes } from '@/lib/collection';
 import { useBackTo, withReturnTo } from '@/lib/navigation';
 import { setFlagLabel } from '@/lib/tcg-set-labels';
+import { buildSetExtractHtml } from '@/lib/collection-export';
+import { toast } from '@/lib/toast';
 import { useTheme, useThemedStyles, radius, spacing, fonts } from '@/lib/theme';
 
 const COLUMN_CYCLE: (3 | 4 | null)[] = [null, 3, 4];
@@ -46,6 +50,34 @@ export default function ArtistGallery() {
   const [columns, setColumns] = useState<3 | 4 | null>(null);
   const [zoomCard, setZoomCard] = useState<TcgCardRow | null>(null);
   const [detailsCard, setDetailsCard] = useState<TcgCardRow | null>(null);
+
+  // Same platform fork as pinned-set/[setId].tsx's own export (see
+  // lib/collection-export.ts) — web prints a freshly opened window since
+  // expo-print's web shim only ever prints the current page's own HTML.
+  const [exporting, setExporting] = useState(false);
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const html = buildSetExtractHtml(sortedCards, ownedAll, artist);
+      if (Platform.OS === 'web') {
+        const win = window.open('', '_blank');
+        if (!win) throw new Error('popup blocked');
+        win.document.write(html);
+        win.document.close();
+        win.focus();
+        win.print();
+      } else {
+        const { uri } = await Print.printToFileAsync({ html });
+        if (await Sharing.isAvailableAsync()) {
+          await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+        }
+      }
+    } catch {
+      toast('Impossible de générer le PDF, réessaie.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const ownedCount = useMemo(() => cards.filter(c => ownedAll.has(c.id)).length, [cards, ownedAll]);
   const sortedCards = useMemo(
@@ -112,6 +144,13 @@ export default function ArtistGallery() {
                 )}
               </Pressable>
             )}
+            <Pressable
+              onPress={handleExport}
+              disabled={exporting}
+              style={styles.viewBtn}
+              accessibilityRole="button" accessibilityLabel="Exporter en PDF">
+              {exporting ? <ActivityIndicator size="small" color={heroText} /> : <Ionicons name="share-outline" size={15} color={heroText} />}
+            </Pressable>
           </View>
         </View>
         <View style={styles.heroMain}>

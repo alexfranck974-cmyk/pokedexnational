@@ -24,6 +24,7 @@ export function TagTeamPanel({ userId, refreshControl }: Props) {
       cardsCountLabel={n => t(n > 1 ? 'tagTeamCards.cardsCountPlural' : 'tagTeamCards.cardsCountSingular', { n })}
       searchPlaceholder={t('tagTeamCards.searchPlaceholder')}
       notFoundLabel={t('tagTeamCards.notFound')}
+      exportLabel="Tag Team"
     />
   );
 }

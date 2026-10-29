@@ -1,5 +1,7 @@
 import { useMemo, useState, type ReactElement } from 'react';
-import { View, Text, TextInput, ActivityIndicator, Pressable, Image, useWindowDimensions, type RefreshControlProps } from 'react-native';
+import { View, Text, TextInput, ActivityIndicator, Pressable, Image, useWindowDimensions, Platform, type RefreshControlProps } from 'react-native';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 import { FlashList } from '@shopify/flash-list';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, usePathname } from 'expo-router';
@@ -12,6 +14,8 @@ import { useTrainerCards } from '@/lib/tcg';
 import { useAllOwnedCardIds, useToggleOwnedCard, useOwnedCardQuantities, useAdjustOwnedCardQuantity, useOwnedCardFinishes } from '@/lib/collection';
 import { withReturnTo } from '@/lib/navigation';
 import { setFlagLabel } from '@/lib/tcg-set-labels';
+import { buildSetExtractHtml } from '@/lib/collection-export';
+import { toast } from '@/lib/toast';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useTheme, useThemedStyles, radius, spacing, fonts, TAB_BAR_CLEARANCE } from '@/lib/theme';
 import { useT } from '@/lib/locale';
@@ -79,6 +83,7 @@ export function TrainersPanel({ userId, refreshControl }: Props) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [zoomCard, setZoomCard] = useState<TcgCardRow | null>(null);
   const [detailsCard, setDetailsCard] = useState<TcgCardRow | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const setFilteredCards = useMemo(
     () => selectedSetIds === null ? cards : cards.filter(c => selectedSetIds.has(c.set_id)),
@@ -117,6 +122,35 @@ export function TrainersPanel({ userId, refreshControl }: Props) {
     () => selectedCharacter ? groups.find(g => g.key === selectedCharacter) ?? null : null,
     [groups, selectedCharacter],
   );
+
+  // Exports the selected character's cards when drilled in, otherwise every
+  // currently filtered/visible trainer card (same "extract what you're
+  // looking at" contract as pokedex.tsx/pinned-set's own export).
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const flatCards = selectedGroup ? selectedGroup.cards : visibleGroups.flatMap(g => g.cards);
+      const label = selectedCharacter ?? 'Dresseurs';
+      const html = buildSetExtractHtml(flatCards, ownedAll, label);
+      if (Platform.OS === 'web') {
+        const win = window.open('', '_blank');
+        if (!win) throw new Error('popup blocked');
+        win.document.write(html);
+        win.document.close();
+        win.focus();
+        win.print();
+      } else {
+        const { uri } = await Print.printToFileAsync({ html });
+        if (await Sharing.isAvailableAsync()) {
+          await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+        }
+      }
+    } catch {
+      toast('Impossible de générer le PDF, réessaie.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const styles = useThemedStyles((colors) => ({
     header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
@@ -177,6 +211,9 @@ export function TrainersPanel({ userId, refreshControl }: Props) {
               <Pressable onPress={() => setViewMode('list')} style={[styles.viewBtn, viewMode === 'list' && styles.viewBtnActive]} accessibilityRole="button" accessibilityLabel={t('trainers.a11yListView')}>
                 <Ionicons name="list" size={15} color={viewMode === 'list' ? 'white' : colors.textMuted} />
               </Pressable>
+              <Pressable onPress={handleExport} disabled={exporting} style={styles.viewBtn} accessibilityRole="button" accessibilityLabel="Exporter en PDF">
+                {exporting ? <ActivityIndicator size="small" color={colors.text} /> : <Ionicons name="share-outline" size={15} color={colors.textMuted} />}
+              </Pressable>
             </View>
           </>
         ) : (
@@ -184,6 +221,9 @@ export function TrainersPanel({ userId, refreshControl }: Props) {
             <Text style={styles.headerTitle}>
               {t(groups.length > 1 ? 'trainers.countPlural' : 'trainers.countSingular', { n: groups.length })}
             </Text>
+            <Pressable onPress={handleExport} disabled={exporting} style={styles.searchBtn} accessibilityRole="button" accessibilityLabel="Exporter en PDF">
+              {exporting ? <ActivityIndicator size="small" color={colors.text} /> : <Ionicons name="share-outline" size={16} color={colors.text} />}
+            </Pressable>
             <Pressable onPress={() => setSearchOpen(o => !o)} style={styles.searchBtn} accessibilityRole="button" accessibilityLabel={t(searchOpen ? 'search.a11yClear' : 'search.a11yToggleSearch')}>
               <Ionicons name={searchOpen ? 'close' : 'search'} size={16} color={colors.text} />
             </Pressable>
