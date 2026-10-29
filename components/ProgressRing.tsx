@@ -72,7 +72,7 @@ export function ProgressRing({
         />
       </Svg>
       {(centerLabel || centerSub || children) && (
-        <View style={[StyleSheet.absoluteFillObject, styles.center]} pointerEvents="none">
+        <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
           {children}
           {centerLabel && (
             <Text style={[styles.centerLabel, { fontSize: size * 0.2 }]} numberOfLines={1}>

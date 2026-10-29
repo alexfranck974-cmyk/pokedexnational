@@ -14,7 +14,14 @@ import { SCREEN_FAB_CLEARANCE } from './theme';
 // (lib/theme.tsx) already clears this exact same FAB stack for a different
 // purpose (screen-level FABs stacking above it) — reusing it here instead of
 // a second hand-tuned literal that could drift out of sync with it again.
-export const TAB_BAR_HIDE_OFFSET = SCREEN_FAB_CLEARANCE + 20;
+// +20 is the FAB-stack slack noted above; a further +50 covers the device's
+// own safe-area bottom inset (gesture pill / button nav) now added to the
+// bar/FAB position itself (FloatingTabBar.tsx, app/(app)/_layout.tsx) — a
+// flat margin rather than threading real per-device insets through this
+// provider too, generous enough for every realistic inset (iPhone home
+// indicator ~34, Android gesture/button nav ~24–48) so "hidden" fully clears
+// the screen instead of leaving a sliver visible on tall-inset devices.
+export const TAB_BAR_HIDE_OFFSET = SCREEN_FAB_CLEARANCE + 20 + 50;
 
 const SCROLL_JITTER_PX = 4;
 const BOTTOM_EPSILON_PX = 24;

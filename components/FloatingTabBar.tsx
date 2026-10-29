@@ -29,7 +29,7 @@ interface TabDef {
 // stay visible and correctly highlighted on all of them too — something a
 // react-navigation-driven tabBar render prop can't do, since it only knows
 // about its own navigator's state. Pathname-driven instead.
-export function FloatingTabBar({ hasSocialBadge }: { hasSocialBadge: boolean }) {
+export function FloatingTabBar({ hasSocialBadge, bottomInset = 0 }: { hasSocialBadge: boolean; bottomInset?: number }) {
   const { colors } = useTheme();
   const { translateY } = useTabBarVisibility();
   const router = useRouter();
@@ -56,6 +56,11 @@ export function FloatingTabBar({ hasSocialBadge }: { hasSocialBadge: boolean }) 
         {
           backgroundColor: withAlpha(colors.surface, 0.86),
           borderColor: withAlpha(colors.border, 0.6),
+          // Clears the phone's own gesture pill / button nav bar — without
+          // this the bar sat at a flat 16px from the absolute screen edge,
+          // which on-screen system navigation visually sits on top of.
+          // Confirmed live 2026-10-25.
+          bottom: BAR_BOTTOM_OFFSET + bottomInset,
           transform: [{ translateY }],
         },
       ]}>

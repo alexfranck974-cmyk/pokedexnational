@@ -7,6 +7,7 @@ import { usePendingTradeOffers, useInProgressTradeOffers, useFriendsAvailableCar
 import { useAllWishedCards, useOwnedCardQuantities } from '@/lib/collection';
 import { useSocialRealtime } from '@/lib/realtime';
 import { Animated, Easing, View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { FloatingTabBar } from '@/components/FloatingTabBar';
 import { TradeIcon } from '@/components/TradeIcon';
@@ -29,9 +30,11 @@ const FAB_SIZE = 44;
 const FAB_GAP = spacing.sm;
 
 // Bottom-up offset for the Nth stacked FAB in a side column (0 = the one
-// sitting right above the tab bar).
-function fabSlot(n: number) {
-  return BAR_BOTTOM_OFFSET + BAR_HEIGHT + FAB_GAP + n * (FAB_SIZE + FAB_GAP);
+// sitting right above the tab bar). `bottomInset` is the device's own safe-
+// area inset (gesture pill / button nav) — same clearance the tab bar itself
+// adds, so the FAB stack stays flush above it instead of drifting apart.
+function fabSlot(n: number, bottomInset: number) {
+  return BAR_BOTTOM_OFFSET + bottomInset + BAR_HEIGHT + FAB_GAP + n * (FAB_SIZE + FAB_GAP);
 }
 
 export default function AppLayout() {
@@ -73,6 +76,7 @@ function AppLayoutStack() {
   const { session } = useSession();
   const { colors } = useTheme();
   const t = useT();
+  const insets = useSafeAreaInsets();
   const { translateY } = useTabBarVisibility();
   // Settings/market/trade-in-progress fold into one "more" bubble on every
   // screen — collapsed by default, tap to reveal, reset on navigation so it
@@ -121,11 +125,11 @@ function AppLayoutStack() {
   return (
     <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false, animation: 'none', gestureEnabled: false }} />
-      <FloatingTabBar hasSocialBadge={hasSocialBadge} />
+      <FloatingTabBar hasSocialBadge={hasSocialBadge} bottomInset={insets.bottom} />
       {/* Right column: the search bubble is the only always-visible FAB on
           every screen now — everything else lives in the left column's
           "more" bubble. */}
-      <Animated.View style={[fabWrap('right', 0), { transform: [{ translateY }] }]}>
+      <Animated.View style={[fabWrap('right', 0, insets.bottom), { transform: [{ translateY }] }]}>
         <GlobalSearchBubble />
       </Animated.View>
 
@@ -134,7 +138,7 @@ function AppLayoutStack() {
           separate floating buttons (search + settings + market + trade)
           fighting for attention outside the Pokédex tab, which was the one
           screen this got fixed on first. */}
-      <Animated.View style={[fabWrap('left', 0), { transform: [{ translateY }] }]}>
+      <Animated.View style={[fabWrap('left', 0, insets.bottom), { transform: [{ translateY }] }]}>
         <Pressable
           onPress={() => setMoreExpanded(v => !v)}
           style={[styles.settingsFab, { backgroundColor: withAlpha(colors.surface, 0.86), borderColor: withAlpha(colors.border, 0.6) }]}
@@ -150,7 +154,7 @@ function AppLayoutStack() {
       </Animated.View>
       {moreExpanded && (
         <>
-          <Animated.View style={[fabWrap('left', 1), { transform: [{ translateY }] }]}>
+          <Animated.View style={[fabWrap('left', 1, insets.bottom), { transform: [{ translateY }] }]}>
             <Pressable
               onPress={() => { setMoreExpanded(false); router.push('/settings'); }}
               style={[styles.settingsFab, { backgroundColor: withAlpha(colors.surface, 0.86), borderColor: withAlpha(colors.border, 0.6) }]}
@@ -159,7 +163,7 @@ function AppLayoutStack() {
               <Ionicons name="settings-outline" size={22} color={colors.text} />
             </Pressable>
           </Animated.View>
-          <Animated.View style={[fabWrap('left', 2), { transform: [{ translateY }] }]}>
+          <Animated.View style={[fabWrap('left', 2, insets.bottom), { transform: [{ translateY }] }]}>
             <Pressable
               onPress={() => { setMoreExpanded(false); router.push(withReturnTo('/market', pathname) as never); }}
               style={[styles.settingsFab, { backgroundColor: withAlpha(colors.surface, 0.86), borderColor: withAlpha(colors.border, 0.6) }]}
@@ -173,7 +177,7 @@ function AppLayoutStack() {
               )}
             </Pressable>
           </Animated.View>
-          <Animated.View style={[fabWrap('left', 3), { transform: [{ translateY }] }]}>
+          <Animated.View style={[fabWrap('left', 3, insets.bottom), { transform: [{ translateY }] }]}>
             <Pressable
               onPress={() => { setMoreExpanded(false); setScanOpen(true); }}
               style={[styles.settingsFab, { backgroundColor: withAlpha(colors.surface, 0.86), borderColor: withAlpha(colors.border, 0.6) }]}
@@ -183,7 +187,7 @@ function AppLayoutStack() {
             </Pressable>
           </Animated.View>
           {inProgressOffers.length > 0 && (
-            <Animated.View style={[fabWrap('left', 4), { transform: [{ translateY }] }]}>
+            <Animated.View style={[fabWrap('left', 4, insets.bottom), { transform: [{ translateY }] }]}>
               <Pressable
                 onPress={() => { setMoreExpanded(false); setOpenInProgress(inProgressOffers[0]); }}
                 style={[styles.settingsFab, { backgroundColor: withAlpha(colors.surface, 0.86), borderColor: withAlpha(colors.border, 0.6) }]}
@@ -209,11 +213,11 @@ function AppLayoutStack() {
   );
 }
 
-function fabWrap(side: 'left' | 'right', slot: number) {
+function fabWrap(side: 'left' | 'right', slot: number, bottomInset: number) {
   return {
     position: 'absolute' as const,
     [side]: BAR_SIDE_INSET,
-    bottom: fabSlot(slot),
+    bottom: fabSlot(slot, bottomInset),
   };
 }
 
