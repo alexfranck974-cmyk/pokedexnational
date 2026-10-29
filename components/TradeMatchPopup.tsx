@@ -32,8 +32,8 @@ export function TradeMatchPopup({ match, onPropose, onDismiss }: Props) {
   const tRich = useTRich();
   const appear = useRef(new Animated.Value(0)).current;
   const styles = useThemedStyles((colors, shadow) => ({
-    overlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center' as const, justifyContent: 'center' as const, zIndex: 1000 },
-    backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: '#000' },
+    overlay: { ...StyleSheet.absoluteFill, alignItems: 'center' as const, justifyContent: 'center' as const, zIndex: 1000 },
+    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: '#000' },
     card: {
       width: 280, backgroundColor: colors.surface, borderRadius: radius.bubble,
       padding: spacing.lg, alignItems: 'center' as const, gap: spacing.xs, ...shadow.md,

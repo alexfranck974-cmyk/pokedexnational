@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, TextInput, Pressable, Image, StyleSheet, FlatList, ScrollView, RefreshControl, useWindowDimensions,
-  type NativeSyntheticEvent, type NativeScrollEvent, type LayoutChangeEvent,
+  type NativeSyntheticEvent, type NativeScrollEvent, type LayoutChangeEvent, type ViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
@@ -437,7 +437,7 @@ export default function FavoritesScreen() {
   const [hoverPosition, setHoverPosition] = useState<number | null>(null);
   const activeDragPositionRef = useRef<number | null>(null);
   const hoverPositionRef = useRef<number | null>(null);
-  const gridContainerRef = useRef<View>(null);
+  const gridContainerRef = useRef<ViewInstance>(null);
   const gridOriginRef = useRef({ x: 0, y: 0 });
   const scrollYRef = useRef(0);
   const tileSizeRef = useRef({ width: 0, height: 0 });

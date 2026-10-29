@@ -138,7 +138,7 @@ export function CollectionToolsDrawer({ activeTab, onSelect }: Props) {
   ];
 
   const styles = useThemedStyles((colors, shadow) => ({
-    backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: '#000' },
+    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: '#000' },
     panel: {
       position: 'absolute' as const, top: '18%' as const, bottom: '10%' as const, right: 0,
       width: drawerWidth, backgroundColor: colors.surface,

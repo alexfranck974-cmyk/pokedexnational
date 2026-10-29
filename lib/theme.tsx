@@ -22,12 +22,18 @@ export const spacing = {
 // Floating tab bar is `position: absolute` (app/(app)/_layout.tsx), so React Navigation
 // no longer auto-reserves space for it — scrollable screen content needs this much bottom
 // padding/margin to clear it (bar bottom offset + bar height + a small gap above it).
-export const TAB_BAR_CLEARANCE = 100;
+// +40 is a flat safe-area margin — the bar/FAB stack now also clears the device's own
+// bottom inset (gesture pill / button nav, FloatingTabBar.tsx), so content needs a little
+// more headroom too. A real per-device value via useSafeAreaInsets() would be more precise
+// but this constant has ~20 screen-level consumers; a generous flat bump avoids threading
+// insets through all of them for what's normally a 0–48px difference. Confirmed live 2026-10-25.
+export const TAB_BAR_CLEARANCE = 140;
 
 // Screen-level floating buttons (search/filter/columns FABs in SearchFilterBar,
 // FavoritesFilterBar) anchor bottom-right like the global Settings FAB above the tab
 // bar (app/(app)/_layout.tsx) — this clears both so the two stacks never overlap.
-export const SCREEN_FAB_CLEARANCE = 142;
+// Same +40 safe-area margin as TAB_BAR_CLEARANCE above.
+export const SCREEN_FAB_CLEARANCE = 182;
 
 // Fredoka carries headers and the hero number — Karla is body text — JetBrains Mono (tabular)
 // renders every counted value (dex n°, %, card counts) like a Pokédex screen readout.
@@ -406,8 +412,10 @@ export function useTheme(): ThemeContextValue {
   return ctx;
 }
 
-/** Builds a StyleSheet from the current theme, recomputed only when colors/shadow change. */
-export function useThemedStyles<T extends StyleSheet.NamedStyles<T> | StyleSheet.NamedStyles<any>>(
+/** Builds a StyleSheet from the current theme, recomputed only when colors/shadow change.
+ *  Constrained via `StyleSheet.create`'s own parameter type rather than the old
+ *  `StyleSheet.NamedStyles<T>` helper — RN 0.88 dropped that export. */
+export function useThemedStyles<T extends Parameters<typeof StyleSheet.create>[0]>(
   factory: (colors: ColorTokens, shadow: ShadowTokens) => T,
 ): T {
   const { colors, shadow } = useTheme();

@@ -155,7 +155,7 @@ export function PokedexGrid({ items, ownedImages, wishedInDexSet, cardPrices, co
               <LinearGradient
                 colors={[withAlpha(GEN_COLORS[row.gen] ?? '#888888', 0.32), withAlpha(GEN_COLORS[row.gen] ?? '#888888', 0.08)]}
                 start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-                style={StyleSheet.absoluteFillObject}
+                style={StyleSheet.absoluteFill}
               />
               <View style={styles.starterCluster}>
                 {(GEN_STARTERS[row.gen] ?? []).map((dexNum, i) => (

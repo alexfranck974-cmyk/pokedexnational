@@ -156,7 +156,7 @@ export default function NewsScreen() {
             }
             onEndReachedThreshold={0.4}
             onEndReached={() => { if (hasNextPage && !isFetchingNextPage) fetchNextPage(); }}
-            ListFooterComponent={isFetchingNextPage ? <ActivityIndicator style={{ marginTop: spacing.sm }} /> : null}
+            ListFooterComponent={isFetchingNextPage ? <ActivityIndicator style={{ marginTop: spacing.sm }} /> : undefined}
           />
         )
       ) : (
@@ -183,7 +183,7 @@ export default function NewsScreen() {
             )}
             onEndReachedThreshold={0.4}
             onEndReached={() => { if (hasNextMine && !isFetchingNextMine) fetchNextMine(); }}
-            ListFooterComponent={isFetchingNextMine ? <ActivityIndicator style={{ marginTop: spacing.sm }} /> : null}
+            ListFooterComponent={isFetchingNextMine ? <ActivityIndicator style={{ marginTop: spacing.sm }} /> : undefined}
           />
         )
       )}

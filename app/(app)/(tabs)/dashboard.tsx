@@ -176,7 +176,7 @@ export default function DashboardScreen() {
       borderRadius: radius.xl, overflow: 'hidden' as const, padding: spacing.md, gap: 2,
       backgroundColor: colors.surface,
     },
-    heroBackdropImg: { ...StyleSheet.absoluteFillObject, opacity: 0.55 },
+    heroBackdropImg: { ...StyleSheet.absoluteFill, opacity: 0.55 },
     // Distinct card + shadow around the Vitrine (vs. the plain-strip Recent
     // Additions below) — the curated showcase reads as the page's "hero"
     // content, Recent Additions as a lightweight, automatic log underneath.
@@ -292,7 +292,7 @@ export default function DashboardScreen() {
               <LinearGradient
                 colors={[withAlpha(colors.surface, 0), colors.surface]}
                 start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }}
-                style={StyleSheet.absoluteFillObject}
+                style={StyleSheet.absoluteFill}
               />
             </>
           )}

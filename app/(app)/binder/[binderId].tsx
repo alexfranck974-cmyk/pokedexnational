@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { View, Text, Image, Pressable, ScrollView, Animated, ActivityIndicator, type NativeSyntheticEvent, type NativeScrollEvent, useWindowDimensions } from 'react-native';
+import { View, Text, Image, Pressable, ScrollView, Animated, ActivityIndicator, type NativeSyntheticEvent, type NativeScrollEvent, type ScrollViewInstance, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -43,7 +43,7 @@ export default function BinderViewerScreen() {
   // default art, so the displayed image still comes from the slot).
   const [zoomTarget, setZoomTarget] = useState<{ image: ZoomableCard; cardId?: string } | null>(null);
   const zoomTargetCard = zoomTarget?.cardId ? ledgerByCardId.get(zoomTarget.cardId) ?? null : null;
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   // Drives the page-turn transform below — continuous, tied 1:1 to actual
   // scroll position (not a fire-and-forget timer), so it stays responsive
   // even on web where useNativeDriver doesn't get true thread isolation.

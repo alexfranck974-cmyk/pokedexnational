@@ -120,7 +120,7 @@ export function GlobalSearchBubble({ style }: { style?: object }) {
               data={results}
               keyExtractor={item => item.key}
               keyboardShouldPersistTaps="handled"
-              ListEmptyComponent={query.trim() ? <Text style={styles.empty}>{t('globalSearch.noResults')}</Text> : null}
+              ListEmptyComponent={query.trim() ? <Text style={styles.empty}>{t('globalSearch.noResults')}</Text> : undefined}
               renderItem={({ item }) => (
                 <Pressable style={styles.row} onPress={() => select(item)}>
                   {item.type === 'pokemon' ? (

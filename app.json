@@ -43,7 +43,10 @@
         {
           "photosPermission": "Autorise l'accès à tes photos pour ajouter une image personnalisée dans un binder."
         }
-      ]
+      ],
+      "@sentry/react-native",
+      "expo-sharing",
+      "expo-status-bar"
     ],
     "extra": {
       "router": {},

@@ -114,8 +114,8 @@ export function FriendCardReveal({ item, mode, onClose }: Props) {
 // over its own dark scrim regardless of the app's light/dark theme, same as
 // CaptureEffect.
 const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', zIndex: 1000 },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: '#000' },
+  overlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', zIndex: 1000 },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: '#000' },
   center: { alignItems: 'center', paddingHorizontal: 32 },
   burstWrap: { width: 220, height: 264, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   avatar: {
