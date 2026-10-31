@@ -3,7 +3,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { Stack } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AppState, type AppStateStatus, Platform } from 'react-native';
 import { RootSiblingParent } from 'react-native-root-siblings';
 import { useFonts, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
@@ -56,6 +56,20 @@ function RootLayout() {
     [],
   );
   const persister = useMemo(() => createAppPersister(), []);
+  // PersistQueryClientProvider renders children immediately and restores the
+  // persisted cache into the query client asynchronously in the background —
+  // by design, so stale-but-usable data shows instantly instead of a blank
+  // screen. But that restore REPLACES whatever's already in the client,
+  // including any optimistic write a mutation has already applied: tap a
+  // card to mark it owned right after opening the app, and if the restore
+  // (reading/deserializing the whole persisted cache from disk) is still in
+  // flight, it lands a moment later and silently overwrites the just-added
+  // card back to its last-persisted (unowned) state — no error, since
+  // nothing failed, the write just got clobbered client-side. Gating
+  // interactive screens behind the restore's completion (same pattern as the
+  // fontsLoaded gate below) closes that window; the extra wait is one local
+  // disk read, not a network round trip.
+  const [cacheRestored, setCacheRestored] = useState(false);
   const [fontsLoaded] = useFonts({
     Fredoka_700Bold,
     Karla_400Regular,
@@ -101,6 +115,9 @@ function RootLayout() {
   }, []);
 
   if (!fontsLoaded) return null;
+  // cacheRestored itself gates Stack rendering further below, inside
+  // PersistQueryClientProvider — that provider has to mount first for its own
+  // restore (and this callback) to ever run.
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -115,11 +132,11 @@ function RootLayout() {
                     <PersistQueryClientProvider
                       client={queryClient}
                       persistOptions={{ persister, maxAge: PERSIST_MAX_AGE }}
-                      onSuccess={() => checkReferenceDataVersion(queryClient)}>
+                      onSuccess={() => { checkReferenceDataVersion(queryClient); setCacheRestored(true); }}>
                       <RootSiblingParent>
                         <ErrorBoundary>
-                          <OfflineBanner />
-                          <Stack screenOptions={{ headerShown: false }} />
+                          {cacheRestored && <OfflineBanner />}
+                          {cacheRestored && <Stack screenOptions={{ headerShown: false }} />}
                         </ErrorBoundary>
                       </RootSiblingParent>
                     </PersistQueryClientProvider>
