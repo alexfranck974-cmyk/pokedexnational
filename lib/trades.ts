@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from './supabase';
+import { supabase, fetchAllRows } from './supabase';
 import { useSession } from './auth';
 import { toast } from './toast';
 import type { Locale } from './locale';
@@ -264,18 +264,20 @@ export function useFriendsAvailableCards(friendIds: string[]) {
     queryKey: ['friends_available_cards', key],
     enabled: friendIds.length > 0,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_owned_cards')
-        .select(`
-          user_id,
-          owner:profiles!user_owned_cards_user_id_fkey(username, display_name),
-          card:tcg_cards(${CARD_FIELDS})
-        `)
-        .in('user_id', friendIds)
-        .eq('finish', 'normal') // trades only move normal-finish copies (see migration 046)
-        .gte('quantity', 2);
-      if (error) throw error;
-      return (data ?? [])
+      const data = await fetchAllRows<any>((from, to) =>
+        supabase
+          .from('user_owned_cards')
+          .select(`
+            user_id,
+            owner:profiles!user_owned_cards_user_id_fkey(username, display_name),
+            card:tcg_cards(${CARD_FIELDS})
+          `)
+          .in('user_id', friendIds)
+          .eq('finish', 'normal') // trades only move normal-finish copies (see migration 046)
+          .gte('quantity', 2)
+          .range(from, to),
+      );
+      return data
         .filter((row: any) => row.card)
         .map((row: any): FriendCardListing => ({
           friendId: row.user_id,
@@ -294,16 +296,18 @@ export function useFriendsWantedCards(friendIds: string[]) {
     queryKey: ['friends_wanted_cards', key],
     enabled: friendIds.length > 0,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_wishlist')
-        .select(`
-          user_id,
-          owner:profiles!user_wishlist_user_id_fkey(username, display_name),
-          card:tcg_cards(${CARD_FIELDS})
-        `)
-        .in('user_id', friendIds);
-      if (error) throw error;
-      return (data ?? [])
+      const data = await fetchAllRows<any>((from, to) =>
+        supabase
+          .from('user_wishlist')
+          .select(`
+            user_id,
+            owner:profiles!user_wishlist_user_id_fkey(username, display_name),
+            card:tcg_cards(${CARD_FIELDS})
+          `)
+          .in('user_id', friendIds)
+          .range(from, to),
+      );
+      return data
         .filter((row: any) => row.card)
         .map((row: any): FriendCardListing => ({
           friendId: row.user_id,

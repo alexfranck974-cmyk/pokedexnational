@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
-import { supabase } from './supabase';
+import { supabase, fetchAllRows } from './supabase';
 import { useSession } from './auth';
 import { toast } from './toast';
 import { postFriendNewsIfNotable } from './friend-news';
@@ -10,9 +10,10 @@ export function useUserDex(userId?: string) {
     queryKey: ['user_dex', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase.from('user_dex').select('dex_num').eq('user_id', userId!);
-      if (error) throw error;
-      return new Set<number>((data ?? []).map(r => r.dex_num as number));
+      const data = await fetchAllRows<{ dex_num: number }>((from, to) =>
+        supabase.from('user_dex').select('dex_num').eq('user_id', userId!).range(from, to),
+      );
+      return new Set<number>(data.map(r => r.dex_num));
     },
   });
 }
@@ -215,15 +216,13 @@ export function useOwnedCardImages(userId?: string) {
     queryKey: ['owned_card_images', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_cards')
-        .select('dex_num, card_id, tcg_cards!inner(image_small)')
-        .eq('user_id', userId!);
-      if (error) throw error;
+      const data = await fetchAllRows<{ dex_num: number; card_id: string; tcg_cards: unknown }>((from, to) =>
+        supabase.from('user_cards').select('dex_num, card_id, tcg_cards!inner(image_small)').eq('user_id', userId!).range(from, to),
+      );
       const map = new Map<number, string>();
-      for (const row of data ?? []) {
+      for (const row of data) {
         const img = (row.tcg_cards as any)?.image_small as string | undefined;
-        if (img) map.set(row.dex_num as number, img);
+        if (img) map.set(row.dex_num, img);
       }
       return map;
     },
@@ -251,19 +250,21 @@ export function useAllWishedCards(userId: string | undefined) {
     queryKey: ['user_wishlist_all', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_wishlist')
-        .select('card_id, wished_at, is_priority, price_alert_eur, tcg_cards(id, name, dex_num, set_id, set_name, card_number, rarity, image_small, image_large, release_date, cardmarket_trend_eur, cardmarket_low_eur, region)')
-        .eq('user_id', userId!)
-        .order('wished_at', { ascending: false });
-      if (error) throw error;
-      return (data ?? [])
+      const data = await fetchAllRows<{ card_id: string; wished_at: string; is_priority: boolean; price_alert_eur: number | null; tcg_cards: unknown }>((from, to) =>
+        supabase
+          .from('user_wishlist')
+          .select('card_id, wished_at, is_priority, price_alert_eur, tcg_cards(id, name, dex_num, set_id, set_name, card_number, rarity, image_small, image_large, release_date, cardmarket_trend_eur, cardmarket_low_eur, region)')
+          .eq('user_id', userId!)
+          .order('wished_at', { ascending: false })
+          .range(from, to),
+      );
+      return data
         .filter(r => r.tcg_cards != null)
         .map(r => ({
           ...(r.tcg_cards as any),
-          wished_at: r.wished_at as string,
-          is_priority: r.is_priority as boolean,
-          price_alert_eur: r.price_alert_eur as number | null,
+          wished_at: r.wished_at,
+          is_priority: r.is_priority,
+          price_alert_eur: r.price_alert_eur,
         }));
     },
   });
@@ -377,13 +378,11 @@ export function useWishedDexNums(userId?: string) {
     queryKey: ['wished_dex_nums', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_wishlist')
-        .select('tcg_cards!inner(dex_num)')
-        .eq('user_id', userId!);
-      if (error) throw error;
+      const data = await fetchAllRows<{ tcg_cards: unknown }>((from, to) =>
+        supabase.from('user_wishlist').select('tcg_cards!inner(dex_num)').eq('user_id', userId!).range(from, to),
+      );
       const set = new Set<number>();
-      for (const row of data ?? []) {
+      for (const row of data) {
         const dn = (row.tcg_cards as any)?.dex_num;
         if (typeof dn === 'number') set.add(dn);
       }
@@ -399,13 +398,11 @@ export function useOwnedDexNums(userId?: string) {
     queryKey: ['owned_dex_nums', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_owned_cards')
-        .select('tcg_cards!inner(dex_num)')
-        .eq('user_id', userId!);
-      if (error) throw error;
+      const data = await fetchAllRows<{ tcg_cards: unknown }>((from, to) =>
+        supabase.from('user_owned_cards').select('tcg_cards!inner(dex_num)').eq('user_id', userId!).range(from, to),
+      );
       const set = new Set<number>();
-      for (const row of data ?? []) {
+      for (const row of data) {
         const dn = (row.tcg_cards as any)?.dex_num;
         if (typeof dn === 'number') set.add(dn);
       }
@@ -440,12 +437,10 @@ export function useAllOwnedCardIds(userId?: string) {
     queryKey: ['all_owned_card_ids', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_owned_cards')
-        .select('card_id')
-        .eq('user_id', userId!);
-      if (error) throw error;
-      return new Set<string>((data ?? []).map(r => r.card_id as string));
+      const data = await fetchAllRows<{ card_id: string }>((from, to) =>
+        supabase.from('user_owned_cards').select('card_id').eq('user_id', userId!).range(from, to),
+      );
+      return new Set<string>(data.map(r => r.card_id));
     },
   });
 }
@@ -582,13 +577,10 @@ export function useOwnedCardQuantities(userId?: string) {
     queryKey: ['owned_card_quantities', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_owned_cards')
-        .select('card_id, quantity')
-        .eq('user_id', userId!)
-        .eq('finish', 'normal');
-      if (error) throw error;
-      return new Map<string, number>((data ?? []).map(r => [r.card_id as string, r.quantity as number]));
+      const data = await fetchAllRows<{ card_id: string; quantity: number }>((from, to) =>
+        supabase.from('user_owned_cards').select('card_id, quantity').eq('user_id', userId!).eq('finish', 'normal').range(from, to),
+      );
+      return new Map<string, number>(data.map(r => [r.card_id, r.quantity]));
     },
   });
 }
@@ -680,12 +672,14 @@ export function useAllOwnedCardsLedgerDetailed(userId?: string) {
     queryKey: ['all_owned_cards_ledger_detailed', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_owned_cards')
-        .select('card_id, finish, condition, acquired_at, tcg_cards(dex_num, name, image_small, image_large, set_id, set_name, card_number, rarity, cardmarket_trend_eur, artist, region)')
-        .eq('user_id', userId!);
-      if (error) throw error;
-      return (data ?? []).map(r => {
+      const data = await fetchAllRows<{ card_id: string; finish: string; condition: string | null; acquired_at: string; tcg_cards: unknown }>((from, to) =>
+        supabase
+          .from('user_owned_cards')
+          .select('card_id, finish, condition, acquired_at, tcg_cards(dex_num, name, image_small, image_large, set_id, set_name, card_number, rarity, cardmarket_trend_eur, artist, region)')
+          .eq('user_id', userId!)
+          .range(from, to),
+      );
+      return data.map(r => {
         const card = r.tcg_cards as any;
         return {
           cardId: r.card_id as string,
@@ -851,13 +845,11 @@ export function useOwnedCardFinishes(userId?: string) {
     queryKey: ['owned_card_finishes', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_owned_cards')
-        .select('card_id, finish')
-        .eq('user_id', userId!);
-      if (error) throw error;
+      const data = await fetchAllRows<{ card_id: string; finish: string }>((from, to) =>
+        supabase.from('user_owned_cards').select('card_id, finish').eq('user_id', userId!).range(from, to),
+      );
       const map = new Map<string, OwnedCardFinish[]>();
-      for (const row of data ?? []) {
+      for (const row of data) {
         const cardId = row.card_id as string;
         const finish = row.finish as OwnedCardFinish;
         const list = map.get(cardId);
@@ -897,12 +889,14 @@ export function useAllOwnedCardsDetailed(userId?: string) {
     queryKey: ['all_owned_cards_detailed', userId],
     enabled: !!userId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_cards')
-        .select('card_id, dex_num, acquired_at, tcg_cards(rarity, name, image_small, image_large, cardmarket_trend_eur, artist, set_id, set_name, region)')
-        .eq('user_id', userId!);
-      if (error) throw error;
-      return (data ?? []).map(r => {
+      const data = await fetchAllRows<{ card_id: string; dex_num: number; acquired_at: string; tcg_cards: unknown }>((from, to) =>
+        supabase
+          .from('user_cards')
+          .select('card_id, dex_num, acquired_at, tcg_cards(rarity, name, image_small, image_large, cardmarket_trend_eur, artist, set_id, set_name, region)')
+          .eq('user_id', userId!)
+          .range(from, to),
+      );
+      return data.map(r => {
         const card = r.tcg_cards as any;
         return {
           cardId: r.card_id as string,
