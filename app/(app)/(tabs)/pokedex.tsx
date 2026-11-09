@@ -43,7 +43,7 @@ const POKEDEX = pokedexData as Pokemon[];
 
 export default function PokedexScreen() {
   const router = useRouter();
-  const { newCard, from } = useLocalSearchParams<{ newCard?: string; from?: string }>();
+  const { newCard, from, locate } = useLocalSearchParams<{ newCard?: string; from?: string; locate?: string }>();
   const { session } = useSession();
   const userId = session?.user.id;
   const { colors, heroGradient, heroText: heroTextColor, heroTextMuted, heroSurfaceActive, heroTrack } = useTheme();
@@ -119,6 +119,20 @@ export default function PokedexScreen() {
     })();
   }, [newCard, router, refetchOwned, refetchOwnedImages]);
 
+  // Landed here from GlobalSearchBubble (?locate=<dexNum>) — scroll to and
+  // highlight that Pokémon the same way a search that narrows to exactly one
+  // match already does (see locateNum below), without requiring the user to
+  // retype the same search in this screen's own search box. One-shot: cleared
+  // from the URL immediately so it doesn't keep re-triggering the scroll (e.g.
+  // after the user manually scrolls away) or linger across a later visit.
+  const [locateFromParam, setLocateFromParam] = useState<number | null>(null);
+  useEffect(() => {
+    if (!locate) return;
+    const dexNum = parseInt(locate, 10);
+    router.setParams({ locate: undefined });
+    if (POKEDEX.some(p => p.num === dexNum)) setLocateFromParam(dexNum);
+  }, [locate, router]);
+
   // Slide-in direction for arriving from Collection/Wishlist via PokedexSectionTabs
   // (see withReturnTo/from there) — navToken changes on every navigation event
   // (even repeat visits from the same section) so SlideTransition's effect
@@ -189,6 +203,11 @@ export default function PokedexScreen() {
   // Debounced: search can shrink the grid (FlashList, numColumns > 1) drastically
   // on every keystroke — see lib/use-debounced-value.ts for why that's unsafe.
   const debouncedSearch = useDebouncedValue(search, 200);
+  // Once the user types their own search here, a leftover ?locate= jump from
+  // GlobalSearchBubble is forgotten for good — otherwise clearing that typed
+  // search back to empty would fall through to locateNum below and silently
+  // re-scroll to the earlier, unrelated ?locate= target.
+  useEffect(() => { if (search.trim() && locateFromParam != null) setLocateFromParam(null); }, [search, locateFromParam]);
   const items = useMemo(
     () => applyPokedexPipeline(POKEDEX, owned, tcgIndex, {
       search: debouncedSearch, statusFilter, typeFilter, setFilter, rarityFilter, generationFilter, sort,
@@ -211,11 +230,15 @@ export default function PokedexScreen() {
   // Only when the search text narrows to exactly one Pokémon (among the
   // other active filters) — 0 or 2+ matches fall back to the normal
   // filtered `items` list below, same as before this feature existed.
+  // Typing a search here takes priority over a pending ?locate= jump (see
+  // the effect above) — the user is actively looking for something else now.
   const locateNum = useMemo(() => {
-    if (!debouncedSearch.trim()) return null;
-    const matches = itemsNoSearch.filter(p => pokemonLocateMatch(p, debouncedSearch));
-    return matches.length === 1 ? matches[0].num : null;
-  }, [itemsNoSearch, debouncedSearch]);
+    if (debouncedSearch.trim()) {
+      const matches = itemsNoSearch.filter(p => pokemonLocateMatch(p, debouncedSearch));
+      return matches.length === 1 ? matches[0].num : null;
+    }
+    return locateFromParam;
+  }, [itemsNoSearch, debouncedSearch, locateFromParam]);
   const displayItems = locateNum != null ? itemsNoSearch : items;
 
   const filterHintParts: string[] = [];

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, Text, TextInput, Image, Pressable, FlatList, Modal, Platform, KeyboardAvoidingView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, usePathname } from 'expo-router';
 import pokedexData from '@/data/pokedex.json';
@@ -58,10 +59,19 @@ export function GlobalSearchBubble({ style }: { style?: object }) {
   const close = () => { setOpen(false); setQuery(''); };
   const select = (item: SearchResult) => {
     close();
-    const href = item.type === 'pokemon' ? `/pokemon/${item.num}` : `/pinned-set/${item.id}`;
-    router.push(withReturnTo(href, pathname) as never);
+    if (item.type === 'pokemon') {
+      // Jumps to the Pokémon's spot in the full National Pokédex grid (scroll +
+      // highlight, see PokedexGrid's locateNum) instead of opening its detail
+      // page directly — browsing from search is meant to show where it sits
+      // among the rest of the dex, same reasoning as the grid's own inline
+      // search/locate feature this reuses via the `locate` param.
+      router.push(`/pokedex?locate=${item.num}` as never);
+    } else {
+      router.push(withReturnTo(`/pinned-set/${item.id}`, pathname) as never);
+    }
   };
 
+  const insets = useSafeAreaInsets();
   const hasBackdropBeneath = useBackdropDepth(open);
   const styles = useThemedStyles((colors, shadow) => ({
     fab: {
@@ -69,10 +79,17 @@ export function GlobalSearchBubble({ style }: { style?: object }) {
       borderWidth: 1, borderColor: colors.border, alignItems: 'center' as const, justifyContent: 'center' as const,
       backgroundColor: colors.surface, ...shadow.md,
     },
-    backdrop: { flex: 1, backgroundColor: colors.backdrop, justifyContent: 'flex-end' as const },
+    // Anchored from the TOP (not the bottom) — a bottom sheet here used to sit
+    // flush with the screen's bottom edge, where Android's gesture/button nav
+    // bar lives: with no inset awareness, the input and the last results rows
+    // rendered right underneath it, effectively hidden. Starting right below
+    // the status bar/notch instead sidesteps that entirely and keeps the input
+    // reachable without fighting the keyboard for space.
+    backdrop: { flex: 1, backgroundColor: colors.backdrop },
     sheet: {
-      backgroundColor: colors.surface, borderTopLeftRadius: radius.bubble, borderTopRightRadius: radius.bubble,
-      maxHeight: '75%' as const, paddingBottom: spacing.lg,
+      marginTop: insets.top, backgroundColor: colors.surface,
+      borderBottomLeftRadius: radius.bubble, borderBottomRightRadius: radius.bubble,
+      maxHeight: '80%' as const, paddingBottom: spacing.lg,
     },
     header: { flexDirection: 'row' as const, alignItems: 'center' as const, padding: spacing.md, gap: spacing.sm },
     title: { fontSize: 16, fontFamily: fonts.display, color: colors.text, flex: 1 },
@@ -100,14 +117,13 @@ export function GlobalSearchBubble({ style }: { style?: object }) {
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <Pressable style={[styles.backdrop, hasBackdropBeneath && { backgroundColor: 'transparent' }]} onPress={close}>
-          {/* The sheet sits flush at the bottom (backdrop's justifyContent:
-              'flex-end') with the search input right below its header — with
-              no keyboard handling, the keyboard rising from the bottom just
-              overlaid the input directly instead of the sheet shifting up to
-              clear it. KeyboardAvoidingView on just this sheet (not the whole
-              backdrop) pushes it up by the keyboard's height on both
-              platforms. Confirmed live 2026-10-29. */}
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ width: '100%' }}>
+          {/* Top-anchored sheet: the keyboard rising from the bottom doesn't
+              reach the input up here, but it still eats into the results
+              list's visible height — shrinking the sheet's own height (not
+              pushing it, there's nothing below to push up into) keeps the
+              last visible row above the keyboard instead of under it, on
+              both platforms. */}
+          <KeyboardAvoidingView behavior="height" style={{ width: '100%' }}>
           <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <View style={styles.header}>
               <Text style={styles.title}>{t('globalSearch.title')}</Text>
@@ -128,6 +144,7 @@ export function GlobalSearchBubble({ style }: { style?: object }) {
               data={results}
               keyExtractor={item => item.key}
               keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ paddingBottom: insets.bottom }}
               ListEmptyComponent={query.trim() ? <Text style={styles.empty}>{t('globalSearch.noResults')}</Text> : undefined}
               renderItem={({ item }) => (
                 <Pressable style={styles.row} onPress={() => select(item)}>
