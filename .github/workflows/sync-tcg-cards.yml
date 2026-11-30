@@ -1,0 +1,37 @@
+name: Sync TCG global cards
+
+on:
+  schedule:
+    # 15th of each month at 06:00 UTC — new global sets release roughly every
+    # 6-8 weeks (see tcg_sets.release_date history), offset from the JP/CN
+    # crawl's 1st-of-month run to spread load. Catches new sets (e.g. Delta
+    # Reign, 2026-11-06) automatically instead of needing a manual run.
+    - cron: '0 6 15 * *'
+  workflow_dispatch: {} # lets you trigger a run manually from the Actions tab
+
+jobs:
+  sync-tcg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+
+      - run: npm run sync:tcg
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          POKEMON_TCG_API_KEY: ${{ secrets.POKEMON_TCG_API_KEY }}
+
+      # Derives available_finishes (normal/holo/reverse_holo) for whatever
+      # sync:tcg just added — cheap, and a new set is exactly when this is
+      # most likely to be missing.
+      - run: npm run sync:tcg:finishes
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          POKEMON_TCG_API_KEY: ${{ secrets.POKEMON_TCG_API_KEY }}
