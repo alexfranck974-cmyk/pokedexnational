@@ -1,4 +1,6 @@
-import { View, Text, Image, Pressable } from 'react-native';
+import { memo } from 'react';
+import { View, Text, Pressable } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Pokemon } from '@/lib/types';
 import { getName } from '@/lib/i18n';
@@ -28,13 +30,19 @@ interface Props {
    * below, applied at the JSX level rather than inside useThemedStyles, per
    * the memoization gotcha (factory only recomputes on [colors, shadow]). */
   dense?: boolean;
-  onPress: () => void;
-  onZoom?: () => void;
+  /** Takes the Pokémon's dex num rather than being pre-bound by the caller —
+   * keeps this a stable function reference across re-renders (same callback
+   * passed straight through from the grid/pager) so PokemonTile's memo below
+   * actually has a chance to skip re-rendering unaffected tiles, instead of
+   * every tile getting a fresh onPress closure every render regardless of
+   * whether its own props changed. */
+  onPress: (num: number) => void;
+  onZoom?: (num: number) => void;
 }
 
 const DENSE_TILE_OVERRIDE = { padding: 1, aspectRatio: 0.72 };
 
-export function PokemonTile({ pokemon, owned, collected, ownedCardImage, cardCount, priceEur, wishedInDex, highlighted, dense, onPress, onZoom }: Props) {
+function PokemonTileComponent({ pokemon, owned, collected, ownedCardImage, cardCount, priceEur, wishedInDex, highlighted, dense, onPress, onZoom }: Props) {
   const useCard = owned && !!ownedCardImage;
   // "In color" reflects owning ANY card for this species (the ledger); the card-art
   // swap / Pokéball badge / count below stay gated on `owned` — the one specifically
@@ -88,8 +96,8 @@ export function PokemonTile({ pokemon, owned, collected, ownedCardImage, cardCou
 
   return (
     <Pressable
-      onPress={onPress}
-      onLongPress={owned ? onZoom : undefined}
+      onPress={() => onPress(pokemon.num)}
+      onLongPress={owned ? () => onZoom?.(pokemon.num) : undefined}
       delayLongPress={350}
       style={({ pressed }) => [styles.tile, dense && DENSE_TILE_OVERRIDE, owned && !dense && styles.tileOwned, pressed && styles.pressed]}>
       {useCard ? (
@@ -99,7 +107,7 @@ export function PokemonTile({ pokemon, owned, collected, ownedCardImage, cardCou
           start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
           style={[styles.holoBorder, highlighted && styles.highlightRing]}>
           <View style={styles.holoInner}>
-            <Image source={{ uri: ownedCardImage }} style={styles.sprite} resizeMode="contain" />
+            <Image source={{ uri: ownedCardImage }} style={styles.sprite} contentFit="contain" />
             {badges}
           </View>
         </LinearGradient>
@@ -107,8 +115,9 @@ export function PokemonTile({ pokemon, owned, collected, ownedCardImage, cardCou
         <View style={[styles.spriteWrap, !inColor && styles.spriteMissing, highlighted && styles.highlightRing]}>
           <Image
             source={{ uri: pokemon.sprite_url }}
-            style={[styles.sprite, !inColor && { tintColor: colors.textDim }]}
-            resizeMode="contain"
+            style={styles.sprite}
+            contentFit="contain"
+            tintColor={!inColor ? colors.textDim : undefined}
           />
           {badges}
         </View>
@@ -135,3 +144,5 @@ export function PokemonTile({ pokemon, owned, collected, ownedCardImage, cardCou
     </Pressable>
   );
 }
+
+export const PokemonTile = memo(PokemonTileComponent);

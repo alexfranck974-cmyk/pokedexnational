@@ -278,8 +278,8 @@ export function PokedexPager({ items, pageLayout, ownedImages, wishedInDexSet, c
                       priceEur={cardPrices?.get(item.num)}
                       wishedInDex={wishedInDexSet?.has(item.num)}
                       dense
-                      onPress={() => onSelect(item.num)}
-                      onZoom={onLongSelect ? () => onLongSelect(item.num) : undefined}
+                      onPress={onSelect}
+                      onZoom={onLongSelect}
                     />
                   </View>
                 ))}

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useEffect, type ReactElement } from 'react';
-import { View, Text, Image, StyleSheet, useWindowDimensions, type RefreshControlProps, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions, type RefreshControlProps, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { PokemonTile } from './PokemonTile';
@@ -165,7 +166,7 @@ export function PokedexGrid({ items, ownedImages, wishedInDexSet, cardPrices, co
                       styles.starterBubble, i > 0 && styles.starterBubbleOverlap,
                       shadowGlow(GEN_COLORS[row.gen] ?? '#888888'),
                     ]}>
-                    <Image source={{ uri: SPRITE_BY_DEX.get(dexNum) }} style={styles.starterImg} resizeMode="contain" />
+                    <Image source={{ uri: SPRITE_BY_DEX.get(dexNum) }} style={styles.starterImg} contentFit="contain" />
                   </View>
                 ))}
               </View>
@@ -182,8 +183,8 @@ export function PokedexGrid({ items, ownedImages, wishedInDexSet, cardPrices, co
             priceEur={cardPrices?.get(row.item.num)}
             wishedInDex={wishedInDexSet?.has(row.item.num)}
             highlighted={row.item.num === locateNum}
-            onPress={() => onSelect(row.item.num)}
-            onZoom={onLongSelect ? () => onLongSelect(row.item.num) : undefined}
+            onPress={onSelect}
+            onZoom={onLongSelect}
           />
         )
       }
