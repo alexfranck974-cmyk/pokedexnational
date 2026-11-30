@@ -1,17 +1,23 @@
-import { ScrollViewStyleReset } from 'expo-router/html';
-import type { PropsWithChildren, ReactNode } from 'react';
+import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
+import type { PropsWithChildren } from 'react';
 
 // Expo Router replaces the default web HTML shell with this file's output.
 // PWA installability (manifest + icons) lives here since it's the one place
 // that reaches the real <head>, before any React Native view renders.
 //
-// `bodyNodes` (SDK 58+) carries the hydration <script> bundles — previously
-// bundled into `children` itself, so this file never needed to render them
-// separately. Omitting it silently ships a script-less HTML shell: the page
-// paints its background color (from the <style> below) and nothing else ever
-// becomes interactive, with zero console output since no app JS ever runs at
-// all. Confirmed live 2026-10-25 during the SDK 54→58 upgrade.
-export default function Root({ children, bodyNodes }: PropsWithChildren<{ bodyNodes?: ReactNode }>) {
+// `bodyNodes` (SDK 58+) carries the hydration <script> bundles — the renderer
+// (@expo/router-server's renderStreamingContent.js) never passes them as a
+// prop to this component; it only puts them on ServerDocumentContext, read
+// via useServerDocumentContext(). A 2026-10-25 fix destructured `bodyNodes`
+// straight from props instead, which is always undefined — so it silently
+// kept shipping a script-less HTML shell: the page paints its background
+// color (from the <style> below) and nothing else ever becomes interactive,
+// with zero console output since no app JS ever runs at all. Confirmed via
+// `expo export -p web` producing index.html with no <script src> at all,
+// despite the asset pipeline correctly resolving the real bundle URL —
+// traced to this exact prop/context mismatch on 2026-11-30.
+export default function Root({ children }: PropsWithChildren) {
+  const { bodyNodes } = useServerDocumentContext();
   return (
     <html lang="fr">
       <head>
