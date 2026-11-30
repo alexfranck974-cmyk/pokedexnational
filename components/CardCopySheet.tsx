@@ -1,4 +1,5 @@
-import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { BubbleSheet } from './BubbleSheet';
 import { useTheme, useThemedStyles, radius, spacing, fonts } from '@/lib/theme';
@@ -69,7 +70,7 @@ export function CardCopySheet({ card, onClose }: Props) {
     <BubbleSheet visible={!!card} onClose={onClose} tint={colors.primary} title={t('cardCopy.title')} sizing="auto">
       <View style={styles.body}>
         <View style={styles.header}>
-          <Image source={{ uri: card.image_small }} style={styles.thumb} resizeMode="contain" />
+          <Image source={{ uri: card.image_small }} style={styles.thumb} contentFit="contain" />
           <View style={styles.headerText}>
             <Text style={styles.name} numberOfLines={1}>{cardDisplayName(card, card.dex_num, locale)}</Text>
             <Text style={styles.setLine} numberOfLines={1}>{card.set_name} · {card.card_number}</Text>

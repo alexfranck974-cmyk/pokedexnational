@@ -1,4 +1,5 @@
-import { View, Text, Image, Pressable, ScrollView } from 'react-native';
+import { View, Text, Pressable, ScrollView } from 'react-native';
+import { Image } from 'expo-image';
 import { useThemedStyles, radius, spacing, fonts } from '@/lib/theme';
 import { useT, useLocale } from '@/lib/locale';
 import type { StringKey } from '@/lib/strings';
@@ -84,7 +85,7 @@ export function RecentAdditionsStrip({ items, filter, onFilterChange }: Props) {
           {items.map(item => (
             <Pressable key={item.key} onPress={item.onPress} style={styles.item}>
               <View style={styles.thumbWrap}>
-                <Image source={{ uri: item.image }} style={styles.thumb} resizeMode="contain" />
+                <Image source={{ uri: item.image }} style={styles.thumb} contentFit="contain" />
               </View>
               <Text style={styles.date}>{new Date(item.acquiredAt).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}</Text>
             </Pressable>

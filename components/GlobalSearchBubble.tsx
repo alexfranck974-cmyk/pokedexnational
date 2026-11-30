@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { View, Text, TextInput, Image, Pressable, FlatList, Modal, Platform, KeyboardAvoidingView } from 'react-native';
+import { View, Text, TextInput, Pressable, FlatList, Modal, Platform, KeyboardAvoidingView } from 'react-native';
+import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, usePathname } from 'expo-router';
@@ -150,14 +151,14 @@ export function GlobalSearchBubble({ style }: { style?: object }) {
                 <Pressable style={styles.row} onPress={() => select(item)}>
                   {item.type === 'pokemon' ? (
                     <>
-                      <Image source={{ uri: item.sprite }} style={styles.sprite} resizeMode="contain" />
+                      <Image source={{ uri: item.sprite }} style={styles.sprite} contentFit="contain" />
                       <Text style={styles.num}>#{String(item.num).padStart(4, '0')}</Text>
                       <Text style={styles.name}>{item.label}</Text>
                     </>
                   ) : (
                     <>
                       {item.symbol ? (
-                        <Image source={{ uri: item.symbol }} style={styles.sprite} resizeMode="contain" />
+                        <Image source={{ uri: item.symbol }} style={styles.sprite} contentFit="contain" />
                       ) : (
                         <View style={styles.setIconWrap}>
                           <Ionicons name="albums-outline" size={20} color={colors.textMuted} />

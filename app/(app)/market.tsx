@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { View, Text, Image, Pressable, ScrollView, RefreshControl, TextInput, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, ScrollView, RefreshControl, TextInput, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -219,7 +220,7 @@ export default function MarketScreen() {
                     </Text>
                     <Image
                       source={{ uri: to.direction === 'incoming' ? to.offeredCard.imageSmall : to.requestedCard.imageSmall }}
-                      style={styles.newsThumb} resizeMode="contain"
+                      style={styles.newsThumb} contentFit="contain"
                     />
                   </Pressable>
                 ))}
@@ -249,7 +250,7 @@ export default function MarketScreen() {
                     </View>
                     <Image
                       source={{ uri: ip.direction === 'incoming' ? ip.offeredCard.imageSmall : ip.requestedCard.imageSmall }}
-                      style={styles.newsThumb} resizeMode="contain"
+                      style={styles.newsThumb} contentFit="contain"
                     />
                   </Pressable>
                 ))}
@@ -279,7 +280,7 @@ export default function MarketScreen() {
                     <Text style={styles.newsText}>
                       {tRich('market.friendHasDuplicate', { name: a.friendName, cardName: a.card.name }, styles.newsTextBold)}
                     </Text>
-                    <Image source={{ uri: a.card.imageSmall }} style={styles.newsThumb} resizeMode="contain" />
+                    <Image source={{ uri: a.card.imageSmall }} style={styles.newsThumb} contentFit="contain" />
                   </Pressable>
                 ))
               )}
@@ -320,7 +321,7 @@ export default function MarketScreen() {
                         {!canFulfill && <Text style={styles.marketNoteText}>{t('market.dontOwnCard')}</Text>}
                         {canFulfill && !isDuplicate && <Text style={styles.marketNoteText}>{t('market.onlyCopyWarning')}</Text>}
                       </View>
-                      <Image source={{ uri: w.card.imageSmall }} style={styles.newsThumb} resizeMode="contain" />
+                      <Image source={{ uri: w.card.imageSmall }} style={styles.newsThumb} contentFit="contain" />
                     </Pressable>
                   );
                 })

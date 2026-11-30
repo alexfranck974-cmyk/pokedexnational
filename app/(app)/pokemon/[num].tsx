@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, Image, ActivityIndicator, Pressable, ScrollView, PanResponder, TextInput } from 'react-native';
+import { View, Text, ActivityIndicator, Pressable, ScrollView, PanResponder, TextInput } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -284,7 +285,7 @@ export default function PokemonDetail() {
             <Image
               source={{ uri: p.sprite_url }}
               style={[styles.heroSprite, shadowGlow(TYPE_COLORS[p.types[0]] ?? '#888888')]}
-              resizeMode="contain"
+              contentFit="contain"
             />
           </View>
           <View style={{ flex: 1 }}>

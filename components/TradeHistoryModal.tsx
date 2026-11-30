@@ -1,4 +1,5 @@
-import { View, Text, Image, FlatList } from 'react-native';
+import { View, Text, FlatList } from 'react-native';
+import { Image } from 'expo-image';
 import { useCompletedTradeOffers, type CompletedTradeItem } from '@/lib/trades';
 import { BubbleSheet } from './BubbleSheet';
 import { TradeIcon } from './TradeIcon';
@@ -77,9 +78,9 @@ export function TradeHistoryModal({ userId, visible, onClose }: Props) {
                 <Text style={styles.date}>{dateFormatter(locale).format(new Date(ct.completedAt))}</Text>
               </View>
               <View style={styles.thumbs}>
-                <Image source={{ uri: ct.gaveCard.imageSmall }} style={styles.thumb} resizeMode="contain" />
+                <Image source={{ uri: ct.gaveCard.imageSmall }} style={styles.thumb} contentFit="contain" />
                 <TradeIcon size={12} color={TINT} />
-                <Image source={{ uri: ct.receivedCard.imageSmall }} style={styles.thumb} resizeMode="contain" />
+                <Image source={{ uri: ct.receivedCard.imageSmall }} style={styles.thumb} contentFit="contain" />
               </View>
             </View>
           )}

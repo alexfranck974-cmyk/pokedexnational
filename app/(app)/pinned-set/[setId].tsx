@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { View, Text, Image, ActivityIndicator, Pressable, ScrollView, Animated, Platform } from 'react-native';
+import { View, Text, ActivityIndicator, Pressable, ScrollView, Animated, Platform } from 'react-native';
+import { Image } from 'expo-image';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { buildSetExtractHtml } from '@/lib/collection-export';
@@ -219,7 +220,7 @@ export default function PinnedSetDetail() {
           </Pressable>
         </View>
         {set?.logo && (
-          <Image source={{ uri: set.logo }} style={styles.heroLogo} resizeMode="contain" accessibilityLabel={setName} />
+          <Image source={{ uri: set.logo }} style={styles.heroLogo} contentFit="contain" accessibilityLabel={setName} />
         )}
         <View style={styles.heroMain}>
           <ProgressRing

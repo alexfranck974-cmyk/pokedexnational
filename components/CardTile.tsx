@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, Text, Image, Pressable, Animated } from 'react-native';
+import { View, Text, Pressable, Animated } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import type { TcgCardRow } from '@/lib/tcg';
@@ -190,7 +191,7 @@ export function CardTile({ card, owned, wished, readOnly, isDexCard, quantity, o
         {owned ? (
           isFlat || isReveal ? (
             <View style={[styles.plainInner, isReveal && styles.plainInnerBordered]}>
-              <Image source={{ uri: card.image_small }} style={styles.img} resizeMode="contain" />
+              <Image source={{ uri: card.image_small }} style={styles.img} contentFit="contain" />
               {primaryFinish === 'reverse_holo' && <ReverseHoloShimmer />}
             </View>
           ) : (
@@ -204,7 +205,7 @@ export function CardTile({ card, owned, wished, readOnly, isDexCard, quantity, o
                 start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                 style={styles.holoBorder}>
                 <View style={styles.holoInner}>
-                  <Image source={{ uri: card.image_small }} style={styles.img} resizeMode="contain" />
+                  <Image source={{ uri: card.image_small }} style={styles.img} contentFit="contain" />
                   {!isDexCard && primaryFinish === 'reverse_holo' && <ReverseHoloShimmer />}
                 </View>
               </LinearGradient>
@@ -212,7 +213,7 @@ export function CardTile({ card, owned, wished, readOnly, isDexCard, quantity, o
           )
         ) : (
           <View style={styles.plainInner}>
-            <Image source={{ uri: card.image_small }} style={[styles.img, styles.imgMissing]} resizeMode="contain" />
+            <Image source={{ uri: card.image_small }} style={[styles.img, styles.imgMissing]} contentFit="contain" />
             {selectionMode ? (
               <View style={[styles.lockBadge, selected && styles.checkboxBadgeChecked]}>
                 <Ionicons name={selected ? 'checkmark' : 'square-outline'} size={16} color={selected ? 'white' : colors.textMuted} />

@@ -1,4 +1,5 @@
-import { View, Text, Image, Pressable, ScrollView } from 'react-native';
+import { View, Text, Pressable, ScrollView } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Avatar } from './Avatar';
@@ -87,7 +88,7 @@ export function NewsRow({ item, onOpenCard, from, onReact, onComment }: RowProps
               {tRich('friends.newsSingle', { name: item.authorName, rarity: item.rarityLabel }, styles.newsTextBold)}
             </Text>
           </View>
-          <Image source={{ uri: item.imageSmall }} style={styles.newsThumb} resizeMode="contain" />
+          <Image source={{ uri: item.imageSmall }} style={styles.newsThumb} contentFit="contain" />
         </Pressable>
         {footer}
       </View>
@@ -158,7 +159,7 @@ export function NewsGroupRow({ group, onOpen, from }: { group: NewsGroup; onOpen
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.newsGroupThumbs}>
         {group.items.map(item => (
           <Pressable key={item.id} onPress={() => onOpen(item)} style={styles.newsGroupThumbWrap}>
-            <Image source={{ uri: item.imageSmall }} style={styles.newsGroupThumb} resizeMode="contain" />
+            <Image source={{ uri: item.imageSmall }} style={styles.newsGroupThumb} contentFit="contain" />
           </Pressable>
         ))}
       </ScrollView>

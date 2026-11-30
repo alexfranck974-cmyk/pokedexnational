@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, Text, Image, Pressable, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { BubbleSheet } from './BubbleSheet';
 import { useCardScan, type ScannedCardCandidate } from '@/lib/card-scan';
@@ -128,7 +129,7 @@ export function CardScanSheet({ visible, onClose, mode, ownerDisplayName, ownedC
             <View style={styles.candidateList}>
               {candidates.map(c => (
                 <Pressable key={c.id} onPress={() => pickCandidate(c)} style={styles.candidateRow}>
-                  <Image source={{ uri: c.image_small }} style={styles.candidateImg} resizeMode="contain" />
+                  <Image source={{ uri: c.image_small }} style={styles.candidateImg} contentFit="contain" />
                   <View style={styles.candidateInfo}>
                     <Text style={styles.candidateName} numberOfLines={1}>{c.name}</Text>
                     <Text style={styles.candidateSet} numberOfLines={1}>{setFlagLabel(c.set_name, c.region, c.set_id)} · {c.card_number}</Text>
@@ -145,7 +146,7 @@ export function CardScanSheet({ visible, onClose, mode, ownerDisplayName, ownedC
 
         {step === 'detail' && selected && (
           <>
-            <Image source={{ uri: selected.image_large ?? selected.image_small }} style={styles.selectedCard} resizeMode="contain" />
+            <Image source={{ uri: selected.image_large ?? selected.image_small }} style={styles.selectedCard} contentFit="contain" />
             <Text style={styles.selectedName}>{selected.name}</Text>
             <Text style={styles.selectedSet}>{setFlagLabel(selected.set_name, selected.region, selected.set_id)} · {selected.card_number}</Text>
 

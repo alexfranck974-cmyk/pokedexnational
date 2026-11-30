@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, Image, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FlashList } from '@shopify/flash-list';
@@ -258,7 +259,7 @@ export default function WishlistScreen() {
         onPress={() => setGalleryDexNum(item.dexNum)}
         style={({ pressed }) => [styles.pokemonRow, ownedCount > 0 && styles.pokemonRowOwned, pressed && { backgroundColor: colors.surfaceAlt }]}>
         <View style={styles.pokemonSpriteWrap}>
-          {mon && <Image source={{ uri: mon.sprite_url }} style={styles.pokemonSprite} resizeMode="contain" />}
+          {mon && <Image source={{ uri: mon.sprite_url }} style={styles.pokemonSprite} contentFit="contain" />}
           {ownedCount > 0 && <View style={styles.pokemonOwnedBadge}><Pokeball size={13} /></View>}
         </View>
         <View style={styles.pokemonInfo}>
@@ -275,7 +276,7 @@ export default function WishlistScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pokemonThumbs}>
           {item.cards.slice(0, 4).map(c => (
             <View key={c.id} style={[styles.pokemonThumbWrap, ownedIds.has(c.id) && styles.pokemonThumbWrapOwned]}>
-              <Image source={{ uri: c.image_small }} style={styles.pokemonThumb} resizeMode="contain" />
+              <Image source={{ uri: c.image_small }} style={styles.pokemonThumb} contentFit="contain" />
               <Pressable
                 hitSlop={6}
                 accessibilityRole="button"

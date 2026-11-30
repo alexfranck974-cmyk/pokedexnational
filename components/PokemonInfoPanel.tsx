@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, Text, Image, Pressable, ScrollView } from 'react-native';
+import { View, Text, Pressable, ScrollView } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import type { Pokemon } from '@/lib/types';
 import { getName } from '@/lib/i18n';
@@ -157,7 +158,7 @@ export function PokemonInfoPanel({ pokemon, byDex, onSelectPokemon }: Props) {
                                 { backgroundColor: withAlpha(typeColor, 0.22) },
                                 isCurrent && styles.evoSpriteWrapCurrent,
                               ]}>
-                              <Image source={{ uri: mon.sprite_url }} style={styles.evoSprite} resizeMode="contain" />
+                              <Image source={{ uri: mon.sprite_url }} style={styles.evoSprite} contentFit="contain" />
                             </View>
                             <Text style={styles.evoName} numberOfLines={1}>{getName(mon, locale as Locale)}</Text>
                             <Text style={styles.evoNum}>#{String(mon.num).padStart(4, '0')}</Text>

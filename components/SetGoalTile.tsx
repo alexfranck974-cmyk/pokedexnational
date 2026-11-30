@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { View, Image, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { StatRingTile } from './StatRingTile';
 import { useSetGoalProgress } from '@/lib/collection-goals';
@@ -47,7 +48,7 @@ export function SetGoalTile({ userId, setId, setName, total, symbol, onPress, on
       <StatRingTile
         label={setName} owned={owned} total={total} onPress={onPress} onLongPress={onUnpin}
         color={tier?.color} size={RING_SIZE}
-        icon={symbol ? <Image source={{ uri: symbol }} style={styles.ringIcon} resizeMode="contain" /> : undefined}
+        icon={symbol ? <Image source={{ uri: symbol }} style={styles.ringIcon} contentFit="contain" /> : undefined}
       />
       {tier && (
         <View style={[styles.trophy, { backgroundColor: colors.surface }]} pointerEvents="none">

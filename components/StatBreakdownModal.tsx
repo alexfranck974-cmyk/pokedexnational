@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { View, Text, Image, Pressable, FlatList } from 'react-native';
+import { View, Text, Pressable, FlatList } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, usePathname } from 'expo-router';
 import { ProgressRing } from './ProgressRing';
@@ -117,7 +118,7 @@ export function StatBreakdownModal({ target, onClose, onSelectItem }: Props) {
                   onPress={() => handlePress(item)}
                   onLongPress={item.owned ? () => handlePress(item) : undefined}
                   style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-                  <Image source={{ uri: item.image }} style={styles.rowImage} resizeMode="contain" />
+                  <Image source={{ uri: item.image }} style={styles.rowImage} contentFit="contain" />
                   <Text style={styles.rowLabel} numberOfLines={1}>{item.label}</Text>
                   <Ionicons
                     name={item.owned ? 'checkmark-circle' : 'ellipse-outline'}

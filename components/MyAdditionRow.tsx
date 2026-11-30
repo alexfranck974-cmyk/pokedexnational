@@ -1,4 +1,5 @@
-import { View, Text, Image, Pressable } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
+import { Image } from 'expo-image';
 import type { MyAdditionItem } from '@/lib/collection';
 import { useTheme, useThemedStyles, radius, spacing, fonts } from '@/lib/theme';
 import { useLocale } from '@/lib/locale';
@@ -34,7 +35,7 @@ export function MyAdditionRow({ item, onPress }: Props) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
       <View style={styles.thumbWrap}>
-        <Image source={{ uri: item.imageSmall }} style={styles.thumb} resizeMode="contain" />
+        <Image source={{ uri: item.imageSmall }} style={styles.thumb} contentFit="contain" />
       </View>
       <View style={styles.info}>
         <Text style={styles.name} numberOfLines={1}>{cardDisplayName(item, item.dexNum, locale)}</Text>

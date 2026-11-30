@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
-import { View, Text, TextInput, Pressable, FlatList, Image } from 'react-native';
+import { View, Text, TextInput, Pressable, FlatList } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useTcgSets, type TcgSetInfo } from '@/lib/tcg-index';
 import { useToggleSetGoal } from '@/lib/collection-goals';
@@ -75,7 +76,7 @@ export function SetGoalPicker({ visible, pinnedSetIds, tint, onClose }: Props) {
                     onPress={() => toggleGoal.mutate({ setId: item.id, currentlyPinned: pinned })}
                     style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
                     {item.symbol ? (
-                      <Image source={{ uri: item.symbol }} style={styles.rowIcon} resizeMode="contain" />
+                      <Image source={{ uri: item.symbol }} style={styles.rowIcon} contentFit="contain" />
                     ) : (
                       <View style={styles.rowIconPlaceholder} />
                     )}

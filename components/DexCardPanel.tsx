@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactElement } from 'react';
-import { View, Text, TextInput, ActivityIndicator, Pressable, Image, ScrollView, StyleSheet, Platform, type RefreshControlProps } from 'react-native';
+import { View, Text, TextInput, ActivityIndicator, Pressable, ScrollView, StyleSheet, Platform, type RefreshControlProps } from 'react-native';
+import { Image } from 'expo-image';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { FlashList } from '@shopify/flash-list';
@@ -231,7 +232,7 @@ export function DexCardPanel({ cards, cardsLoading, userId, refreshControl, coun
             return (
               <View style={styles.row}>
                 <View style={styles.info}>
-                  {mon && <Image source={{ uri: mon.sprite_url }} style={styles.sprite} resizeMode="contain" />}
+                  {mon && <Image source={{ uri: mon.sprite_url }} style={styles.sprite} contentFit="contain" />}
                   <Text style={styles.name} numberOfLines={1}>
                     #{String(item.dexNum).padStart(4, '0')} {mon ? getName(mon, locale) : ''}
                   </Text>
@@ -244,7 +245,7 @@ export function DexCardPanel({ cards, cardsLoading, userId, refreshControl, coun
                     return (
                       <Pressable key={c.id} onPress={() => setZoomCard(c)} style={styles.thumbWrap}>
                         <View style={styles.thumbImgWrap}>
-                          <Image source={{ uri: c.image_small }} style={styles.thumbImg} resizeMode="contain" />
+                          <Image source={{ uri: c.image_small }} style={styles.thumbImg} contentFit="contain" />
                         </View>
                         {owned && (
                           <View style={styles.pokeballOverlay}>

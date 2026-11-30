@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
-import { View, Text, Image, ActivityIndicator, StyleSheet, Pressable, ScrollView, TextInput } from 'react-native';
+import { View, Text, ActivityIndicator, StyleSheet, Pressable, ScrollView, TextInput } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -431,7 +432,7 @@ function PublicProfileInner() {
                       returnTo: `/u/${username}`,
                     })}>
                     <View style={styles.pokemonSpriteWrap}>
-                      {mon && <Image source={{ uri: mon.sprite_url }} style={styles.pokemonSprite} resizeMode="contain" />}
+                      {mon && <Image source={{ uri: mon.sprite_url }} style={styles.pokemonSprite} contentFit="contain" />}
                       {groupOwnedCount > 0 && <View style={styles.pokemonOwnedBadge}><Pokeball size={13} /></View>}
                     </View>
                     <View style={styles.pokemonInfo}>
@@ -453,7 +454,7 @@ function PublicProfileInner() {
                           setId: c.set_id, setLabel: setFlagLabel(c.set_name, c.region, c.set_id),
                         })}
                         style={[styles.pokemonThumbWrap, ownedCardIds.has(c.id) && styles.pokemonThumbWrapOwned]}>
-                        <Image source={{ uri: c.image_small }} style={styles.pokemonThumb} resizeMode="contain" />
+                        <Image source={{ uri: c.image_small }} style={styles.pokemonThumb} contentFit="contain" />
                       </Pressable>
                     ))}
                   </ScrollView>

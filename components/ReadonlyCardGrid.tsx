@@ -1,5 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
-import { View, Text, Image, Pressable, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { formatCardPriceRange } from '@/lib/trades';
 import { useLocale, useT } from '@/lib/locale';
 import { useThemedStyles, radius, fonts } from '@/lib/theme';
@@ -59,7 +60,7 @@ export function ReadonlyCardGrid({ cards, onZoom, onRemove }: Props) {
         return (
           <Pressable style={styles.tile} onPress={() => onZoom(item.key)}>
             <View style={styles.inner}>
-              <Image source={{ uri: item.image }} style={styles.img} resizeMode="contain" />
+              <Image source={{ uri: item.image }} style={styles.img} contentFit="contain" />
               {onRemove && (
                 <Pressable
                   hitSlop={8}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { View, Text, Image, Pressable } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { type TradeInProgressItem, useConfirmTradeExchange, useCancelTrade, eurFormatter } from '@/lib/trades';
 import { TradeIcon } from './TradeIcon';
@@ -93,14 +94,14 @@ export function TradeInProgressPopup({ item, onClose }: Props) {
           <View style={styles.row}>
             <View style={styles.card}>
               <Text style={styles.label}>{t('trade.youGive')}</Text>
-              <Image source={{ uri: give.imageSmall }} style={styles.img} resizeMode="contain" />
+              <Image source={{ uri: give.imageSmall }} style={styles.img} contentFit="contain" />
               <Text style={styles.name} numberOfLines={2}>{give.name}</Text>
               {give.cardmarketTrendEur != null && <Text style={styles.value}>{eurFormatter(locale).format(give.cardmarketTrendEur)}</Text>}
             </View>
             <TradeIcon size={28} color={TINT} />
             <View style={styles.card}>
               <Text style={styles.label}>{t('trade.youReceive')}</Text>
-              <Image source={{ uri: receive.imageSmall }} style={styles.img} resizeMode="contain" />
+              <Image source={{ uri: receive.imageSmall }} style={styles.img} contentFit="contain" />
               <Text style={styles.name} numberOfLines={2}>{receive.name}</Text>
               {receive.cardmarketTrendEur != null && <Text style={styles.value}>{eurFormatter(locale).format(receive.cardmarketTrendEur)}</Text>}
             </View>

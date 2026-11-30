@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, Image, Pressable, FlatList, ActivityIndicator, TextInput, ScrollView } from 'react-native';
+import { View, Text, Pressable, FlatList, ActivityIndicator, TextInput, ScrollView } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useSession } from '@/lib/auth';
 import {
@@ -183,7 +184,7 @@ export function TradeProposalModal({ target, onClose, initialOffered = null, ini
         const qty = quantities?.get(item.cardId) ?? 0;
         return (
           <Pressable onPress={() => onPick(item)} style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-            <Image source={{ uri: item.imageSmall }} style={styles.thumb} resizeMode="contain" />
+            <Image source={{ uri: item.imageSmall }} style={styles.thumb} contentFit="contain" />
             <Text style={styles.rowName} numberOfLines={1}>{item.name}</Text>
             {matchIds.has(item.cardId) && <Text style={styles.matchTag}>★ wishlist</Text>}
             {quantities && (qty >= 2
@@ -264,7 +265,7 @@ export function TradeProposalModal({ target, onClose, initialOffered = null, ini
           <View style={styles.confirmRow}>
             <View style={styles.confirmCard}>
               <Text style={styles.confirmLabel}>{t('trade.youGive')}</Text>
-              <Image source={{ uri: offeredCard!.imageSmall }} style={styles.confirmImg} resizeMode="contain" />
+              <Image source={{ uri: offeredCard!.imageSmall }} style={styles.confirmImg} contentFit="contain" />
               <Text style={styles.confirmName} numberOfLines={2}>{offeredCard!.name}</Text>
               {offeredCard!.cardmarketTrendEur != null && (
                 <Text style={styles.confirmValue}>{eurFormatter(locale).format(offeredCard!.cardmarketTrendEur)}</Text>
@@ -273,7 +274,7 @@ export function TradeProposalModal({ target, onClose, initialOffered = null, ini
             <TradeIcon size={28} color={TINT} />
             <View style={styles.confirmCard}>
               <Text style={styles.confirmLabel}>{t('trade.youReceive')}</Text>
-              <Image source={{ uri: requestedCard!.imageSmall }} style={styles.confirmImg} resizeMode="contain" />
+              <Image source={{ uri: requestedCard!.imageSmall }} style={styles.confirmImg} contentFit="contain" />
               <Text style={styles.confirmName} numberOfLines={2}>{requestedCard!.name}</Text>
               {requestedCard!.cardmarketTrendEur != null && (
                 <Text style={styles.confirmValue}>{eurFormatter(locale).format(requestedCard!.cardmarketTrendEur)}</Text>

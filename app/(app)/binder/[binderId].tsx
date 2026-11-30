@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { View, Text, Image, Pressable, ScrollView, Animated, ActivityIndicator, type NativeSyntheticEvent, type NativeScrollEvent, type ScrollViewInstance, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, ScrollView, Animated, ActivityIndicator, type NativeSyntheticEvent, type NativeScrollEvent, type ScrollViewInstance, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -173,7 +174,7 @@ export default function BinderViewerScreen() {
                         <Image
                           source={{ uri: item.imageUrl }}
                           style={[styles.slotImg, { width: slotWidth, height: slotHeight }]}
-                          resizeMode={isCard ? 'contain' : 'cover'}
+                          contentFit={isCard ? 'contain' : 'cover'}
                         />
                         {isCard && !isOwned && (
                           <View style={styles.notOwnedBadge}><Pokeball size={14} muted /></View>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { View, Text, Image, Pressable, Animated, StyleSheet } from 'react-native';
+import { View, Text, Pressable, Animated, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import pokedexData from '@/data/pokedex.json';
 import type { Pokemon } from '@/lib/types';
@@ -290,7 +291,7 @@ export function PokedexHeroCard({ userId, onSelectMissing }: Props) {
                         key={dexNum}
                         source={{ uri: SPRITE_BY_DEX.get(dexNum) }}
                         style={[styles.starterTrioSprite, i > 0 && styles.starterTrioSpriteOverlap]}
-                        resizeMode="contain"
+                        contentFit="contain"
                       />
                     ))}
                   </View>

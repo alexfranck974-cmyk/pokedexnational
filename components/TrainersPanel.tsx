@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactElement } from 'react';
-import { View, Text, TextInput, ActivityIndicator, Pressable, Image, useWindowDimensions, Platform, type RefreshControlProps } from 'react-native';
+import { View, Text, TextInput, ActivityIndicator, Pressable, useWindowDimensions, Platform, type RefreshControlProps } from 'react-native';
+import { Image } from 'expo-image';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { FlashList } from '@shopify/flash-list';
@@ -303,7 +304,7 @@ export function TrainersPanel({ userId, refreshControl }: Props) {
                   <Image
                     source={{ uri: item.cards[0].image_small }}
                     style={[styles.tileImg, owned && styles.tileImgOwned, !owned && styles.tileImgMissing]}
-                    resizeMode="contain"
+                    contentFit="contain"
                   />
                   <View style={styles.tileCountBadge}>
                     <Text style={styles.tileCountBadgeText}>×{item.cards.length}</Text>

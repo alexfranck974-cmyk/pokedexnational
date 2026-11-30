@@ -1,4 +1,5 @@
-import { View, Text, Image, Pressable, ScrollView, Linking } from 'react-native';
+import { View, Text, Pressable, ScrollView, Linking } from 'react-native';
+import { Image } from 'expo-image';
 import { useThemedStyles, radius, spacing, fonts } from '@/lib/theme';
 import { useT } from '@/lib/locale';
 import type { UpcomingSet } from '@/lib/upcoming-sets';
@@ -44,7 +45,7 @@ export function UpcomingSetsBanner({ sets }: Props) {
             style={styles.card}
             onPress={() => { if (s.sourceUrl) Linking.openURL(s.sourceUrl); }}>
             <View style={styles.imgWrap}>
-              {s.imageUrl && <Image source={{ uri: s.imageUrl }} style={styles.img} resizeMode="cover" />}
+              {s.imageUrl && <Image source={{ uri: s.imageUrl }} style={styles.img} contentFit="cover" />}
             </View>
             <Text style={styles.name} numberOfLines={2}>{s.region === 'jp' ? `🇯🇵 ${s.name}` : s.name}</Text>
             <Text style={styles.date} numberOfLines={1}>{s.releaseDateLabel}</Text>

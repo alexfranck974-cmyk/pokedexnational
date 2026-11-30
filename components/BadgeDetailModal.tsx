@@ -1,4 +1,5 @@
-import { View, Text, Pressable, Image } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import type { IoniconName } from '@/lib/badges';
 import { BubbleSheet } from './BubbleSheet';
@@ -50,7 +51,7 @@ export function BadgeDetailModal({ target, tint, onClose }: Props) {
         <View style={styles.body}>
           <View style={[styles.iconWrap, target.unlocked && styles.iconWrapUnlocked]}>
             {target.iconUri ? (
-              <Image source={{ uri: target.iconUri }} style={[styles.iconImg, { opacity: target.unlocked ? 1 : 0.4 }]} resizeMode="contain" />
+              <Image source={{ uri: target.iconUri }} style={[styles.iconImg, { opacity: target.unlocked ? 1 : 0.4 }]} contentFit="contain" />
             ) : (
               <Ionicons name={target.icon} size={32} color={target.unlocked ? colors.primary : colors.textDim} />
             )}

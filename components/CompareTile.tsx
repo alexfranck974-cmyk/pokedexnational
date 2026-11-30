@@ -1,4 +1,5 @@
-import { View, Text, Image } from 'react-native';
+import { View, Text } from 'react-native';
+import { Image } from 'expo-image';
 import type { Pokemon } from '@/lib/types';
 import { getName } from '@/lib/i18n';
 import { useLocale } from '@/lib/locale';
@@ -45,7 +46,7 @@ export function CompareTile({ pokemon, bucket }: Props) {
         <Image
           source={{ uri: pokemon.sprite_url }}
           style={[styles.sprite, dim && { opacity: 0.35 }]}
-          resizeMode="contain"
+          contentFit="contain"
         />
       </View>
       <Text style={styles.num}>#{String(pokemon.num).padStart(4, '0')}</Text>

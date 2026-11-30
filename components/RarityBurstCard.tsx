@@ -1,4 +1,5 @@
-import { Animated, Image, StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 
 interface Props {
@@ -46,7 +47,7 @@ export function RarityBurstCard({ imageUri, accent, appear, sparkle, particleSca
           { shadowColor: accent, backgroundColor: accent + '26' },
           { opacity: appear, transform: [{ scale: appear.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] },
         ]}>
-        <Image source={{ uri: imageUri }} style={styles.cardZoomImg} resizeMode="contain" />
+        <Image source={{ uri: imageUri }} style={styles.cardZoomImg} contentFit="contain" />
       </Animated.View>
     </>
   );

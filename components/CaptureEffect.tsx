@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { TYPE_COLORS, getTypeLabel } from '@/lib/types-colors';
 import { getTcgTypeLabel, tcgTypeAsPokemonType } from '@/lib/tcg-types';
@@ -125,7 +126,7 @@ export function CaptureEffect({ event, onDone }: Props) {
               transform: [{ translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) }],
             },
           ]}>
-          <Image source={{ uri: event.imageSmall }} style={styles.bannerThumb} resizeMode="contain" />
+          <Image source={{ uri: event.imageSmall }} style={styles.bannerThumb} contentFit="contain" />
           <Ionicons name="sparkles" size={16} color={CHASE_GOLD} />
           <Text numberOfLines={1} style={styles.bannerText}>{t('capture.rarityCaptured', { rarityLabel: event.rarityLabel })}</Text>
         </Animated.View>

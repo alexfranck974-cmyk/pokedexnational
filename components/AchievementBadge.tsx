@@ -1,4 +1,5 @@
-import { Pressable, Text, View, Image } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import type { IoniconName } from '@/lib/badges';
 import { useTheme, useThemedStyles, radius, spacing, fonts } from '@/lib/theme';
@@ -37,7 +38,7 @@ export function AchievementBadge({ icon, iconUri, label, unlocked, onPress }: Pr
       style={({ pressed }) => [styles.tile, unlocked && styles.tileUnlocked, pressed && styles.tilePressed]}>
       <View style={[styles.iconWrap, unlocked && styles.iconWrapUnlocked]}>
         {iconUri ? (
-          <Image source={{ uri: iconUri }} style={styles.iconImg} resizeMode="contain" />
+          <Image source={{ uri: iconUri }} style={styles.iconImg} contentFit="contain" />
         ) : (
           <Ionicons name={icon} size={22} color={unlocked ? colors.primary : colors.textDim} />
         )}

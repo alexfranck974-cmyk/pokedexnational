@@ -1,4 +1,5 @@
-import { Animated, Image, Text, View } from 'react-native';
+import { Animated, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import type { Pokemon } from '@/lib/types';
 import { getName } from '@/lib/i18n';
@@ -56,7 +57,7 @@ export function DiceRevealCard({ pokemon, locale, flip }: Props) {
       <Animated.View style={[styles.face, { transform: [{ rotateY: backRotate }] }]}>
         {pokemon && (
           <>
-            <Image source={{ uri: pokemon.sprite_url }} style={styles.sprite} resizeMode="contain" />
+            <Image source={{ uri: pokemon.sprite_url }} style={styles.sprite} contentFit="contain" />
             <Text style={styles.name}>{getName(pokemon, locale)}</Text>
             <Text style={styles.num}>#{String(pokemon.num).padStart(4, '0')}</Text>
             <View style={styles.typeRow}>

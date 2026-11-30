@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { View, Text, Image, Pressable, Animated, type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native';
+import { View, Text, Pressable, Animated, type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native';
+import { Image } from 'expo-image';
 import { useThemedStyles, radius, spacing, fonts } from '@/lib/theme';
 import { useMotion } from '@/lib/motion';
 import { useT } from '@/lib/locale';
@@ -100,7 +101,7 @@ export function VitrineCarousel({ title, items }: Props) {
                 <Pressable
                   onPress={item.onPress}
                   style={{ width: ITEM_WIDTH, marginRight: GAP, alignItems: 'center' as const }}>
-                  <Image source={{ uri: item.image }} style={styles.card} resizeMode="contain" />
+                  <Image source={{ uri: item.image }} style={styles.card} contentFit="contain" />
                 </Pressable>
               );
             }
@@ -116,7 +117,7 @@ export function VitrineCarousel({ title, items }: Props) {
                 onPress={item.onPress}
                 style={{ width: ITEM_WIDTH, marginRight: GAP, alignItems: 'center' as const, zIndex }}>
                 <Animated.View style={{ transform: [{ perspective: PERSPECTIVE }, { rotateY }, { scale }, { translateY }], opacity }}>
-                  <Image source={{ uri: item.image }} style={styles.card} resizeMode="contain" />
+                  <Image source={{ uri: item.image }} style={styles.card} contentFit="contain" />
                 </Animated.View>
               </Pressable>
             );

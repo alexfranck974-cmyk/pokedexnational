@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { View, Text, Image, ScrollView, Pressable, Animated, Easing, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Pressable, Animated, Easing, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -286,7 +287,7 @@ export default function DashboardScreen() {
               <Image
                 source={{ uri: vitrineCards[0].imageLarge ?? vitrineCards[0].imageSmall }}
                 style={styles.heroBackdropImg}
-                resizeMode="cover"
+                contentFit="cover"
                 blurRadius={30}
               />
               <LinearGradient

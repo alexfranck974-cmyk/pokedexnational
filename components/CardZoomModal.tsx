@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
-import { Modal, Image, Text, View, Pressable, PanResponder, useWindowDimensions } from 'react-native';
+import { Modal, Text, View, Pressable, PanResponder, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemedStyles, fonts, radius, spacing } from '@/lib/theme';
 import { useModalBackClose } from '@/lib/useModalBackClose';
@@ -96,7 +97,7 @@ export function CardZoomModal({ card, caption, setLabel, onOpenSet, footer, onCl
         <Image
           source={{ uri: src }}
           style={{ width: renderW, height: renderH }}
-          resizeMode="contain"
+          contentFit="contain"
         />
         {caption && <Text style={styles.caption}>{caption}</Text>}
         {setLabel && onOpenSet && (

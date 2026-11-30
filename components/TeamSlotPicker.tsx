@@ -1,4 +1,5 @@
-import { View, Text, Image, Pressable, Modal, FlatList, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, Modal, FlatList, StyleSheet, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import type { Pokemon } from '@/lib/types';
 import { getName } from '@/lib/i18n';
 import { useThemedStyles, radius, spacing, fonts } from '@/lib/theme';
@@ -54,7 +55,7 @@ export function TeamSlotPicker({ visible, options, onSelect, onClose }: Props) {
                 <Pressable
                   onPress={() => onSelect(item.pokemon.num)}
                   style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-                  <Image source={{ uri: item.cardImage ?? item.pokemon.sprite_url }} style={styles.thumb} resizeMode="contain" />
+                  <Image source={{ uri: item.cardImage ?? item.pokemon.sprite_url }} style={styles.thumb} contentFit="contain" />
                   <Text style={styles.rowLabel}>#{String(item.pokemon.num).padStart(4, '0')} · {getName(item.pokemon)}</Text>
                 </Pressable>
               )}

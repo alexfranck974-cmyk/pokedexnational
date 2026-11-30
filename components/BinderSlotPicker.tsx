@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
-import { View, Text, TextInput, Pressable, Image, FlatList, Modal, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { View, Text, TextInput, Pressable, FlatList, Modal, StyleSheet, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
@@ -223,7 +224,7 @@ export function BinderSlotPicker({ visible, binderId, position, finishesByCardId
                       <Pressable
                         onPress={() => setSelectedNum(item.num)}
                         style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
-                        <Image source={{ uri: item.sprite_url }} style={styles.thumb} resizeMode="contain" />
+                        <Image source={{ uri: item.sprite_url }} style={styles.thumb} contentFit="contain" />
                         <Text style={styles.rowLabel} numberOfLines={1}>{getName(item, locale)}</Text>
                         <Text style={styles.rowDex}>#{String(item.num).padStart(4, '0')}</Text>
                       </Pressable>
@@ -274,7 +275,7 @@ export function BinderSlotPicker({ visible, binderId, position, finishesByCardId
                           <Image
                             source={{ uri: item.image_small }}
                             style={[styles.tileImg, disabled && styles.tileImgTaken]}
-                            resizeMode="contain"
+                            contentFit="contain"
                           />
                           {taken && (
                             <View style={styles.takenBadge}>

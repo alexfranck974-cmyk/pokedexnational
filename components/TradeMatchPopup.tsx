@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { TradeIcon } from './TradeIcon';
 import { useMotion } from '@/lib/motion';
 import { useThemedStyles, radius, spacing, fonts } from '@/lib/theme';
@@ -75,7 +76,7 @@ export function TradeMatchPopup({ match, onPropose, onDismiss }: Props) {
         <Text style={styles.subtitle}>
           {tRich('tradeMatch.friendWantsThis', { name: match.friendName }, styles.subtitleBold)}
         </Text>
-        <Image source={{ uri: match.card.imageSmall }} style={styles.img} resizeMode="contain" />
+        <Image source={{ uri: match.card.imageSmall }} style={styles.img} contentFit="contain" />
         <Text style={styles.cardName} numberOfLines={1}>{match.card.name}</Text>
         <Pressable onPress={onPropose} style={styles.proposeBtn}>
           <TradeIcon size={16} color="white" />

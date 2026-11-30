@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, Image, StyleSheet, FlatList, ScrollView, RefreshControl, useWindowDimensions,
+  View, Text, TextInput, Pressable, StyleSheet, FlatList, ScrollView, RefreshControl, useWindowDimensions,
   type NativeSyntheticEvent, type NativeScrollEvent, type LayoutChangeEvent, type ViewInstance,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -987,7 +988,7 @@ export default function FavoritesScreen() {
                     accessibilityLabel={mon ? getName(mon) : t('favorites.a11yAddToSlot')}>
                     {mon ? (
                       <>
-                        <Image source={{ uri: ownedImages.get(mon.num) ?? mon.sprite_url }} style={styles.slotSprite} resizeMode="contain" />
+                        <Image source={{ uri: ownedImages.get(mon.num) ?? mon.sprite_url }} style={styles.slotSprite} contentFit="contain" />
                         <Text style={styles.slotName} numberOfLines={1}>{getName(mon)}</Text>
                         <Pressable
                           hitSlop={8}
@@ -1131,7 +1132,7 @@ export default function FavoritesScreen() {
                     <View style={styles.binderSlotTile}>
                       <Pressable onPress={() => applyArmedTool(item.position)} style={styles.organizeSlot}>
                         {filled ? (
-                          <Image source={{ uri: (item as BinderSlotItem).imageUrl }} style={styles.collectionImg} resizeMode="contain" />
+                          <Image source={{ uri: (item as BinderSlotItem).imageUrl }} style={styles.collectionImg} contentFit="contain" />
                         ) : (
                           <View style={styles.binderSlotEmpty} />
                         )}
@@ -1168,13 +1169,13 @@ export default function FavoritesScreen() {
                             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                             style={styles.holoBorder}>
                             <View style={styles.holoInner}>
-                              <Image source={{ uri: item.imageUrl }} style={styles.collectionImg} resizeMode="contain" />
+                              <Image source={{ uri: item.imageUrl }} style={styles.collectionImg} contentFit="contain" />
                               {itemFinish === 'reverse_holo' && <ReverseHoloShimmer />}
                             </View>
                           </LinearGradient>
                         ) : (
                           <View style={styles.plainInner}>
-                            <Image source={{ uri: item.imageUrl }} style={styles.collectionImg} resizeMode={isCard ? 'contain' : 'cover'} />
+                            <Image source={{ uri: item.imageUrl }} style={styles.collectionImg} contentFit={isCard ? 'contain' : 'cover'} />
                           </View>
                         )}
                         {isCard && !isOwned && (
@@ -1214,7 +1215,7 @@ export default function FavoritesScreen() {
                   left: dragStartAbsolute.x + dragTranslation.x - gridOriginRef.current.x,
                   top: dragStartAbsolute.y + dragTranslation.y - gridOriginRef.current.y,
                 }]}>
-                <Image source={{ uri: draggedItem.imageUrl }} style={styles.dragGhostImg} resizeMode="contain" />
+                <Image source={{ uri: draggedItem.imageUrl }} style={styles.dragGhostImg} contentFit="contain" />
               </View>
             )}
           </View>
@@ -1359,7 +1360,7 @@ export default function FavoritesScreen() {
                           accessibilityLabel={t(seriesCollapsed ? 'favorites.a11yExpandSeries' : 'favorites.a11yCollapseSeries', { series: subgroup.label })}>
                           <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
                             {getSeriesLogo(subgroup.label) && (
-                              <Image source={{ uri: getSeriesLogo(subgroup.label) }} style={styles.catalogSeriesLogo} resizeMode="contain" />
+                              <Image source={{ uri: getSeriesLogo(subgroup.label) }} style={styles.catalogSeriesLogo} contentFit="contain" />
                             )}
                             <Text style={styles.catalogSeriesTitle}>{subgroup.label} · {subgroup.sets.length}</Text>
                           </View>
@@ -1374,7 +1375,7 @@ export default function FavoritesScreen() {
                             onPress={() => setSealedSheetSet(set)}
                             style={({ pressed }) => [styles.catalogRow, pressed && styles.catalogRowPressed]}>
                             {set.symbol ? (
-                              <Image source={{ uri: set.symbol }} style={styles.catalogRowIcon} resizeMode="contain" />
+                              <Image source={{ uri: set.symbol }} style={styles.catalogRowIcon} contentFit="contain" />
                             ) : (
                               <View style={styles.catalogRowIcon} />
                             )}
@@ -1445,7 +1446,7 @@ export default function FavoritesScreen() {
                     style={styles.dupTile}
                     onPress={() => setDupZoomId(item.cardId)}>
                     <View style={styles.dupImgWrap}>
-                      <Image source={{ uri: item.imageSmall }} style={styles.dupImg} resizeMode="contain" />
+                      <Image source={{ uri: item.imageSmall }} style={styles.dupImg} contentFit="contain" />
                       <View style={styles.dupQtyBadge}>
                         <Text style={styles.dupQtyText}>×{qty}</Text>
                       </View>
@@ -1500,7 +1501,7 @@ export default function FavoritesScreen() {
                   accessibilityLabel={t(row.collapsed ? 'favorites.a11yExpandSeries' : 'favorites.a11yCollapseSeries', { series: row.label })}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
                     {getSeriesLogo(row.label) && (
-                      <Image source={{ uri: getSeriesLogo(row.label) }} style={styles.catalogSeriesLogo} resizeMode="contain" />
+                      <Image source={{ uri: getSeriesLogo(row.label) }} style={styles.catalogSeriesLogo} contentFit="contain" />
                     )}
                     <Text style={styles.catalogSeriesTitle}>{row.label} · {row.count}</Text>
                   </View>
@@ -1537,7 +1538,7 @@ export default function FavoritesScreen() {
                 onPress={() => router.push(withReturnTo(`/pinned-set/${set.id}`, '/favorites') as never)}
                 style={({ pressed }) => [styles.catalogRow, pressed && styles.catalogRowPressed]}>
                 {set.symbol ? (
-                  <Image source={{ uri: set.symbol }} style={styles.catalogRowIcon} resizeMode="contain" />
+                  <Image source={{ uri: set.symbol }} style={styles.catalogRowIcon} contentFit="contain" />
                 ) : (
                   <View style={styles.catalogRowIcon} />
                 )}
@@ -1591,7 +1592,7 @@ export default function FavoritesScreen() {
               <View key={type} style={styles.sealedTypeRow}>
                 <View style={styles.sealedTypeInfo}>
                   {info?.imageUrl ? (
-                    <Image source={{ uri: info.imageUrl }} style={styles.sealedTypeImg} resizeMode="contain" />
+                    <Image source={{ uri: info.imageUrl }} style={styles.sealedTypeImg} contentFit="contain" />
                   ) : (
                     <View style={[styles.sealedTypeImg, styles.sealedTypeImgPlaceholder]}>
                       <Ionicons name="cube-outline" size={20} color={colors.textDim} />

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { Animated, View, Text, Pressable, Image, StyleSheet, useWindowDimensions } from 'react-native';
+import { Animated, View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -195,7 +196,7 @@ export function CollectionToolsDrawer({ activeTab, onSelect }: Props) {
               style={[styles.tile, activeTab === tile.key && styles.tileActive]}>
               {tile.art ? (
                 <>
-                  <Image source={tile.art} style={styles.tileImg} resizeMode="cover" />
+                  <Image source={tile.art} style={styles.tileImg} contentFit="cover" />
                   <LinearGradient
                     colors={[withAlpha('#000000', 0), withAlpha('#000000', 0.75)]}
                     start={{ x: 0, y: 0.3 }} end={{ x: 0, y: 1 }}
