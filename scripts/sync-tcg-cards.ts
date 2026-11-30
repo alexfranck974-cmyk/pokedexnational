@@ -53,6 +53,14 @@ function finishesFromPriceKeys(keys: string[]): string[] {
 const PAGE_SIZE = 250;
 
 const MAX_RETRIES = 5;
+// A page that still fails after fetchPage's own 5 retries isn't necessarily gone for
+// good — pokemontcg.io has sustained flaky windows (bursts of 500/502/503 across
+// unrelated pages) that no amount of immediate retrying gets past. These sweeps
+// re-attempt the leftovers after a real cooldown, giving that window time to clear,
+// instead of leaving a silently incomplete sync (see sync-tcgdex-cards.ts, same fix
+// for the same failure class).
+const RETRY_SWEEPS = 3;
+const SWEEP_COOLDOWN_MS = 8000;
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 async function fetchPage(page: number): Promise<{ data: TcgCard[]; totalCount: number }> {
@@ -115,26 +123,31 @@ function toRow(c: TcgCard) {
   };
 }
 
+async function processPage(page: number): Promise<{ data: TcgCard[]; totalCount: number }> {
+  const { data, totalCount } = await fetchPage(page);
+  const rows = data.map(toRow);
+  if (rows.length) {
+    const { error } = await supabase.from('tcg_cards').upsert(rows, { onConflict: 'id' });
+    if (error) throw error;
+  }
+  return { data, totalCount };
+}
+
 async function main() {
   let page = 1;
   let total = Infinity;
   let done = 0;
-  const failedPages: number[] = [];
+  let failedPages: number[] = [];
   while (done < total) {
     try {
-      const { data, totalCount } = await fetchPage(page);
+      const { data, totalCount } = await processPage(page);
       total = totalCount;
-      const rows = data.map(toRow);
-      if (rows.length) {
-        const { error } = await supabase.from('tcg_cards').upsert(rows, { onConflict: 'id' });
-        if (error) throw error;
-      }
       done += data.length;
       console.log(`Page ${page}: ${data.length} cards processed (${done}/${total})`);
     } catch (err) {
       // The upstream API is retried per-page already (see fetchPage); if a page still
-      // exhausts retries, skip it rather than aborting the whole sync — re-running the
-      // script is idempotent (upsert on id) and will pick up any skipped pages.
+      // exhausts retries, skip it rather than aborting the whole sync — the retry
+      // sweeps below pick up any skipped pages once the flaky window clears.
       console.error(`Page ${page} failed after all retries, skipping:`, err instanceof Error ? err.message : err);
       failedPages.push(page);
       done += PAGE_SIZE;
@@ -142,8 +155,26 @@ async function main() {
     page++;
   }
   console.log(`Done. Total processed: ~${done}.`);
+
+  for (let sweep = 1; sweep <= RETRY_SWEEPS && failedPages.length > 0; sweep++) {
+    console.log(`\nRetry sweep ${sweep}/${RETRY_SWEEPS} for ${failedPages.length} page(s), cooling down ${SWEEP_COOLDOWN_MS}ms...`);
+    await sleep(SWEEP_COOLDOWN_MS);
+    const stillFailed: number[] = [];
+    for (const p of failedPages) {
+      try {
+        const { data } = await processPage(p);
+        console.log(`  Page ${p}: recovered, ${data.length} cards processed`);
+      } catch (err) {
+        console.error(`  Page ${p} failed again:`, err instanceof Error ? err.message : err);
+        stillFailed.push(p);
+      }
+    }
+    failedPages = stillFailed;
+  }
+
   if (failedPages.length) {
-    console.log(`Skipped pages (re-run the script to retry them): ${failedPages.join(', ')}`);
+    console.error(`\n${failedPages.length} page(s) still failing after ${RETRY_SWEEPS} retry sweeps: ${failedPages.join(', ')}`);
+    process.exit(1);
   }
 }
 

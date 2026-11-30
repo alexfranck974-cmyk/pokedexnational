@@ -35,6 +35,11 @@ interface TcgPriceRow {
 
 const PAGE_SIZE = 250;
 const MAX_RETRIES = 5;
+// See the identical comment in sync-tcg-cards.ts: pokemontcg.io has sustained flaky
+// windows that no amount of immediate per-page retrying gets past. Re-sweep the
+// leftovers after a real cooldown instead of leaving a silently incomplete sync.
+const RETRY_SWEEPS = 3;
+const SWEEP_COOLDOWN_MS = 8000;
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 async function fetchPage(page: number): Promise<{ data: TcgPriceRow[]; totalCount: number }> {
@@ -65,57 +70,64 @@ async function fetchPage(page: number): Promise<{ data: TcgPriceRow[]; totalCoun
   throw lastErr ?? new Error(`Fetch page ${page} exhausted retries`);
 }
 
+async function processPage(page: number): Promise<{ count: number; totalCount: number; updated: number }> {
+  const { data, totalCount } = await fetchPage(page);
+  const priceById = new Map<string, TcgPriceRow['cardmarket']>();
+  for (const c of data) {
+    if (c.cardmarket?.prices) priceById.set(c.id, c.cardmarket);
+  }
+
+  let updated = 0;
+  if (priceById.size) {
+    // Postgres validates NOT NULL constraints on the proposed insert row
+    // even when ON CONFLICT DO UPDATE ends up firing — a partial-column
+    // upsert (id + price fields only) fails as soon as one of this
+    // table's many NOT NULL columns (name, set_id, ...) isn't in the
+    // payload, regardless of whether the row already exists. Fetching the
+    // existing rows and upserting full rows back sidesteps that.
+    const ids = Array.from(priceById.keys());
+    const { data: existing, error: selErr } = await supabase
+      .from('tcg_cards')
+      .select('*')
+      .in('id', ids);
+    if (selErr) throw selErr;
+
+    const rows = (existing ?? []).map(row => {
+      const cardmarket = priceById.get(row.id)!;
+      return {
+        ...row,
+        cardmarket_trend_eur: cardmarket.prices?.trendPrice ?? null,
+        cardmarket_avg_eur: cardmarket.prices?.averageSellPrice ?? null,
+        cardmarket_low_eur: cardmarket.prices?.lowPrice ?? null,
+        cardmarket_updated_at: cardmarket.updatedAt ? new Date(cardmarket.updatedAt).toISOString() : null,
+        updated_at: new Date().toISOString(),
+      };
+    });
+
+    if (rows.length) {
+      const { error } = await supabase.from('tcg_cards').upsert(rows, { onConflict: 'id' });
+      if (error) throw error;
+      updated = rows.length;
+    }
+    const missing = ids.length - (existing?.length ?? 0);
+    if (missing > 0) console.warn(`Page ${page}: ${missing} card id(s) with pricing not found in tcg_cards yet (run npm run sync:tcg to backfill).`);
+  }
+  console.log(`Page ${page}: ${priceById.size}/${data.length} cards had price data`);
+  return { count: data.length, totalCount, updated };
+}
+
 async function main() {
   let page = 1;
   let total = Infinity;
   let done = 0;
   let updated = 0;
-  const failedPages: number[] = [];
+  let failedPages: number[] = [];
   while (done < total) {
     try {
-      const { data, totalCount } = await fetchPage(page);
+      const { count, totalCount, updated: pageUpdated } = await processPage(page);
       total = totalCount;
-      const priceById = new Map<string, TcgPriceRow['cardmarket']>();
-      for (const c of data) {
-        if (c.cardmarket?.prices) priceById.set(c.id, c.cardmarket);
-      }
-
-      if (priceById.size) {
-        // Postgres validates NOT NULL constraints on the proposed insert row
-        // even when ON CONFLICT DO UPDATE ends up firing — a partial-column
-        // upsert (id + price fields only) fails as soon as one of this
-        // table's many NOT NULL columns (name, set_id, ...) isn't in the
-        // payload, regardless of whether the row already exists. Fetching the
-        // existing rows and upserting full rows back sidesteps that.
-        const ids = Array.from(priceById.keys());
-        const { data: existing, error: selErr } = await supabase
-          .from('tcg_cards')
-          .select('*')
-          .in('id', ids);
-        if (selErr) throw selErr;
-
-        const rows = (existing ?? []).map(row => {
-          const cardmarket = priceById.get(row.id)!;
-          return {
-            ...row,
-            cardmarket_trend_eur: cardmarket.prices?.trendPrice ?? null,
-            cardmarket_avg_eur: cardmarket.prices?.averageSellPrice ?? null,
-            cardmarket_low_eur: cardmarket.prices?.lowPrice ?? null,
-            cardmarket_updated_at: cardmarket.updatedAt ? new Date(cardmarket.updatedAt).toISOString() : null,
-            updated_at: new Date().toISOString(),
-          };
-        });
-
-        if (rows.length) {
-          const { error } = await supabase.from('tcg_cards').upsert(rows, { onConflict: 'id' });
-          if (error) throw error;
-          updated += rows.length;
-        }
-        const missing = ids.length - (existing?.length ?? 0);
-        if (missing > 0) console.warn(`Page ${page}: ${missing} card id(s) with pricing not found in tcg_cards yet (run npm run sync:tcg to backfill).`);
-      }
-      done += data.length;
-      console.log(`Page ${page}: ${priceById.size}/${data.length} cards had price data (${done}/${total})`);
+      done += count;
+      updated += pageUpdated;
     } catch (err) {
       console.error(`Page ${page} failed after all retries, skipping:`, err instanceof Error ? err.message : err);
       failedPages.push(page);
@@ -124,8 +136,27 @@ async function main() {
     page++;
   }
   console.log(`Done. Prices updated for ~${updated} cards (of ~${done} checked).`);
+
+  for (let sweep = 1; sweep <= RETRY_SWEEPS && failedPages.length > 0; sweep++) {
+    console.log(`\nRetry sweep ${sweep}/${RETRY_SWEEPS} for ${failedPages.length} page(s), cooling down ${SWEEP_COOLDOWN_MS}ms...`);
+    await sleep(SWEEP_COOLDOWN_MS);
+    const stillFailed: number[] = [];
+    for (const p of failedPages) {
+      try {
+        const { updated: pageUpdated } = await processPage(p);
+        updated += pageUpdated;
+        console.log(`  Page ${p}: recovered`);
+      } catch (err) {
+        console.error(`  Page ${p} failed again:`, err instanceof Error ? err.message : err);
+        stillFailed.push(p);
+      }
+    }
+    failedPages = stillFailed;
+  }
+
   if (failedPages.length) {
-    console.log(`Skipped pages (re-run the script to retry them): ${failedPages.join(', ')}`);
+    console.error(`\n${failedPages.length} page(s) still failing after ${RETRY_SWEEPS} retry sweeps: ${failedPages.join(', ')}`);
+    process.exit(1);
   }
 }
 
